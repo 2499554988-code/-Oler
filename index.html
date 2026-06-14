@@ -1,0 +1,2708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我不是oler - 信息学竞赛选手模拟器</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0b0e17;--card:rgba(16,20,38,.85);--border:rgba(255,255,255,.08);--accent:#6c5ce7;--accent2:#a29bfe;--gold:#ffc048;--red:#ff4757;--green:#00d2d3;--pink:#fd79a8;--blue:#54a0ff;--text:#e2e8f0;--sub:#718096;--glass:rgba(255,255,255,.04);}
+html{scroll-behavior:smooth;}
+body{font-family:'Noto Sans SC',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;position:relative;}
+/* 粒子背景 */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+/* 全局容器 */
+.app{position:relative;z-index:1;}
+button{font-family:inherit;cursor:pointer;border:none;outline:none;transition:all .25s cubic-bezier(.4,0,.2,1);letter-spacing:.5px;}
+button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 20px rgba(108,92,231,.3);}
+button:active:not(:disabled){transform:translateY(0) scale(.97);}
+button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5);}
+.hidden{display:none!important;}
+input{font-family:inherit;}
+/* ===== 顶栏 ===== */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(11,14,23,.92);backdrop-filter:blur(20px) saturate(1.5);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.topbar h1{font-size:18px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--pink),var(--gold));background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.topbar-stats{display:flex;gap:10px;align-items:center;}
+.chip{background:var(--glass);border:1px solid var(--border);padding:4px 12px;border-radius:20px;font-size:12px;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.chip b{color:var(--gold);font-weight:600;}
+.chip.day{border-color:var(--accent);background:rgba(108,92,231,.12);}
+/* ===== 卡片 ===== */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;backdrop-filter:blur(12px);transition:border-color .3s;}
+.card:hover{border-color:rgba(108,92,231,.25);}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;color:var(--accent2);}
+.card-title span{font-size:16px;}
+/* ===== 网格 ===== */
+.wrap{max-width:1440px;margin:0 auto;padding:16px;}
+.grid{display:grid;gap:16px;}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g2{grid-template-columns:repeat(2,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:1100px){.g3,.g4{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:700px){.g3,.g2,.g4{grid-template-columns:1fr;}}
+/* ===== 状态条 ===== */
+.stat{margin:7px 0;}
+.stat-head{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;color:var(--sub);}
+.stat-head b{color:var(--text);}
+.track{height:8px;background:rgba(0,0,0,.4);border-radius:4px;overflow:hidden;position:relative;}
+.fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);position:relative;}
+.fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15));border-radius:4px;}
+.fill.hp{background:linear-gradient(90deg,#ff6b6b,#ee5a6f);}
+.fill.en{background:linear-gradient(90deg,#00d2d3,#1dd1a1);}
+.fill.md{background:linear-gradient(90deg,#ffc048,#f368e0);}
+.fill.st{background:linear-gradient(90deg,#ff4757,#c44569);}
+.fill.kn{background:linear-gradient(90deg,#6c5ce7,#a29bfe);}
+.fill.cd{background:linear-gradient(90deg,#54a0ff,#48dbfb);}
+.fill.tk{background:linear-gradient(90deg,#fd79a8,#f368e0);}
+.fm{background:linear-gradient(90deg,#f7971e,#ffc048);}
+/* ===== 按钮 ===== */
+.btn{padding:8px 16px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;display:inline-flex;align-items:center;gap:6px;position:relative;overflow:hidden;}
+.btn::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.1),transparent);pointer-events:none;}
+.btn-accent{background:linear-gradient(135deg,#6c5ce7,#a29bfe);}
+.btn-green{background:linear-gradient(135deg,#00b894,#00d2d3);}
+.btn-gold{background:linear-gradient(135deg,#f7971e,#ffc048);color:#1a1a2e;}
+.btn-red{background:linear-gradient(135deg,#ee5a6f,#ff4757);}
+.btn-blue{background:linear-gradient(135deg,#54a0ff,#48dbfb);}
+.btn-pink{background:linear-gradient(135deg,#fd79a8,#f368e0);}
+.btn-dark{background:rgba(255,255,255,.06);border:1px solid var(--border);}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:8px;}
+.btn-lg{padding:12px 28px;font-size:15px;border-radius:12px;}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+/* ===== 角色卡 ===== */
+.hero-card{background:var(--card);border:2px solid var(--border);border-radius:20px;padding:24px 18px;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;}
+.hero-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(108,92,231,.08),transparent 60%);opacity:0;transition:opacity .3s;}
+.hero-card:hover{border-color:var(--accent);transform:translateY(-6px);box-shadow:0 20px 40px rgba(108,92,231,.15);}
+.hero-card:hover::before{opacity:1;}
+.hero-card.sel{border-color:var(--pink);box-shadow:0 0 30px rgba(253,121,168,.2);}
+.hero-avatar{width:90px;height:90px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:46px;position:relative;}
+.hero-avatar::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(255,255,255,.15);animation:pulse 3s infinite;}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(1);}50%{opacity:.8;transform:scale(1.05);}}
+.hero-name{text-align:center;font-size:16px;font-weight:700;}
+.hero-sub{text-align:center;font-size:11px;color:var(--sub);margin:4px 0 10px;}
+.hero-desc{font-size:11.5px;color:var(--sub);line-height:1.6;}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;justify-content:center;}
+.tag{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(108,92,231,.15);color:var(--accent2);border:1px solid rgba(108,92,231,.2);}
+.tag.t-gold{background:rgba(255,192,72,.12);color:var(--gold);border-color:rgba(255,192,72,.25);}
+.tag.t-red{background:rgba(255,71,87,.12);color:var(--red);border-color:rgba(255,71,87,.25);}
+.tag.t-green{background:rgba(0,210,211,.1);color:var(--green);border-color:rgba(0,210,211,.2);}
+/* ===== 导航 ===== */
+.nav{display:flex;gap:4px;padding:4px;background:var(--glass);border-radius:14px;border:1px solid var(--border);margin-bottom:16px;overflow-x:auto;}
+.nav-btn{padding:8px 16px;border-radius:10px;font-size:12px;font-weight:600;color:var(--sub);background:transparent;white-space:nowrap;flex-shrink:0;}
+.nav-btn:hover{color:var(--text);background:rgba(255,255,255,.05);}
+.nav-btn.active{color:#fff;background:var(--accent);box-shadow:0 2px 10px rgba(108,92,231,.3);}
+/* ===== 日志 ===== */
+.log-box{max-height:320px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent;}
+.log-box::-webkit-scrollbar{width:4px;}
+.log-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px;}
+.log{padding:7px 10px;margin:3px 0;background:rgba(0,0,0,.25);border-radius:8px;font-size:11.5px;border-left:3px solid var(--accent);line-height:1.5;}
+.log.good{border-left-color:var(--green);}
+.log.bad{border-left-color:var(--red);background:rgba(255,71,87,.05);}
+.log.epic{border-left-color:var(--gold);background:rgba(255,192,72,.06);}
+.log.event{border-left-color:var(--pink);}
+.log b{color:var(--accent2);}
+/* ===== 弹窗/Toast ===== */
+.toast-wrap{position:fixed;top:64px;right:16px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:rgba(16,20,38,.95);backdrop-filter:blur(12px);border:1px solid var(--accent);border-radius:12px;padding:10px 18px;font-size:12px;animation:slideIn .3s ease;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.4);}
+.toast.good{border-color:var(--green);}
+.toast.bad{border-color:var(--red);}
+.toast.epic{border-color:var(--gold);box-shadow:0 0 20px rgba(255,192,72,.2);}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:none;}}
+/* ===== 排行/成就/比赛/商店/联机 行 ===== */
+.row{display:flex;align-items:center;padding:10px 12px;margin:4px 0;background:var(--glass);border:1px solid var(--border);border-radius:10px;transition:background .2s;}
+.row:hover{background:rgba(255,255,255,.06);}
+.row.me{background:rgba(108,92,231,.12);border-color:var(--accent);}
+.row .name{flex:1;margin-left:10px;font-size:13px;}
+.row .score{font-weight:700;color:var(--green);font-size:14px;}
+.row .rank{width:28px;text-align:center;font-weight:700;font-size:14px;}
+.row .rank.r1{color:var(--gold);}
+.row .rank.r2{color:#c0c0c0;}
+.row .rank.r3{color:#cd7f32;}
+.achv{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;margin:3px;background:var(--glass);border:1px solid var(--border);border-radius:10px;font-size:11px;transition:all .2s;}
+.achv.u{background:rgba(255,192,72,.1);border-color:var(--gold);color:var(--gold);}
+/* 天赋提示 */
+.talent-tag{position:relative;cursor:pointer;}
+.talent-tag:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--bg2);color:var(--text);border:1px solid var(--accent);padding:6px 10px;border-radius:8px;font-size:10px;white-space:nowrap;z-index:999;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3);line-height:1.4;}
+.talent-tag:hover::before{content:'';position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--accent);z-index:999;pointer-events:none;}
+.talent-ssr{background:rgba(255,192,72,.15);border-color:var(--gold);color:var(--gold);}
+.talent-sr{background:rgba(253,121,168,.12);border-color:#fd79a8;color:#fd79a8;}
+.talent-r{background:rgba(84,160,255,.1);border-color:#54a0ff;color:#54a0ff;}
+.talent-n{background:rgba(113,128,150,.1);border-color:#718096;color:#a0aec0;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex-shrink:0;}
+.dot.off{background:#555;box-shadow:none;}
+/* ===== 比赛详情弹窗 ===== */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;max-width:500px;width:100%;max-height:80vh;overflow-y:auto;animation:modalIn .3s;}
+@keyframes modalIn{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:none;}}
+.modal h2{margin-bottom:16px;color:var(--accent2);}
+/* ===== 行动消耗提示 ===== */
+.cost-hint{font-size:10px;color:var(--sub);display:block;margin-top:2px;}
+/* ===== 屏幕震动 ===== */
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+.shake{animation:shake .3s ease;}
+/* ===== 闪光 ===== */
+@keyframes glow{0%{box-shadow:0 0 5px var(--gold);}50%{box-shadow:0 0 25px var(--gold);}100%{box-shadow:0 0 5px var(--gold);}}
+.glow{animation:glow 1s ease;}
+/* 时间线提示 */
+.timeline{text-align:center;padding:12px;margin-bottom:16px;background:linear-gradient(90deg,transparent,rgba(108,92,231,.08),transparent);border-radius:10px;font-size:12px;color:var(--sub);}
+.timeline b{color:var(--accent2);}
+/* 行动后自动推进提示 */
+.advance-hint{font-size:10px;color:var(--sub);opacity:.6;margin-left:auto;}
+/* ===== 结局画面 ===== */
+.ending-screen{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px;}
+.ending-card{max-width:600px;width:100%;text-align:center;animation:modalIn .6s ease;}
+.ending-icon{font-size:80px;margin-bottom:16px;filter:drop-shadow(0 0 30px rgba(255,192,72,.4));}
+.ending-title{font-size:32px;font-weight:700;margin-bottom:8px;background:linear-gradient(135deg,var(--accent),var(--pink),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.ending-sub{font-size:16px;color:var(--sub);margin-bottom:24px;}
+.ending-desc{font-size:14px;line-height:2;color:var(--text);margin-bottom:24px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.ending-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px;}
+.ending-stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;}
+.ending-stat .val{font-size:22px;font-weight:700;color:var(--gold);}
+.ending-stat .label{font-size:10px;color:var(--sub);margin-top:4px;}
+/* ===== 抽卡系统 ===== */
+.gacha-overlay{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;animation:modalIn .3s;}
+.gacha-stage{text-align:center;}
+.gacha-cards{display:flex;gap:16px;justify-content:center;margin:20px 0;}
+.gacha-card{width:120px;height:170px;border-radius:16px;position:relative;cursor:pointer;perspective:800px;}
+.gacha-card .inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,0,.2,1);}
+.gacha-card.flipped .inner{transform:rotateY(180deg);}
+.gacha-card .front,.gacha-card .back{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;}
+.gacha-card .front{background:linear-gradient(135deg,#1a1a3e,#2d1b69);border:2px solid rgba(108,92,231,.5);font-size:40px;}
+.gacha-card .front::after{content:'?';font-size:50px;color:rgba(255,255,255,.3);position:absolute;bottom:12px;font-weight:700;}
+.gacha-card .back{transform:rotateY(180deg);border:2px solid;}
+.gacha-card.ssr .back{background:linear-gradient(135deg,#2d1b69,#6c5ce7);border-color:var(--gold);box-shadow:0 0 30px rgba(255,192,72,.5);}
+.gacha-card.sr .back{background:linear-gradient(135deg,#1a1a3e,#6c5ce7);border-color:var(--pink);box-shadow:0 0 20px rgba(253,121,168,.4);}
+.gacha-card.r .back{background:linear-gradient(135deg,#1a2a3e,#2d4b69);border-color:var(--blue);}
+.gacha-card.n .back{background:linear-gradient(135deg,#1a1a2e,#2a2a3e);border-color:var(--border);}
+.gacha-card .back .icon{font-size:36px;margin-bottom:6px;}
+.gacha-card .back .name{font-size:13px;font-weight:700;text-align:center;}
+.gacha-card .back .desc{font-size:10px;color:var(--sub);text-align:center;margin-top:4px;}
+.gacha-card .back .rarity{font-size:10px;font-weight:700;margin-top:6px;padding:2px 8px;border-radius:8px;}
+.gacha-card.ssr .back .rarity{color:var(--gold);background:rgba(255,192,72,.15);}
+.gacha-card.sr .back .rarity{color:var(--pink);background:rgba(253,121,168,.15);}
+.gacha-card.r .back .rarity{color:var(--blue);background:rgba(84,160,255,.15);}
+.gacha-card.n .back .rarity{color:var(--sub);background:rgba(255,255,255,.05);}
+@keyframes gachaShine{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.gacha-card.ssr .back::before{content:'';position:absolute;inset:-2px;border-radius:18px;background:linear-gradient(90deg,transparent,rgba(255,192,72,.3),transparent);background-size:200% 100%;animation:gachaShine 2s linear infinite;z-index:-1;}
+/* 比赛实时监测 */
+.contest-monitor{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;padding:20px;overflow-y:auto;animation:modalIn .3s;}
+.contest-hud{max-width:700px;width:100%;}
+.contest-header{text-align:center;margin-bottom:20px;}
+.contest-header h2{font-size:24px;color:var(--accent2);margin-bottom:4px;}
+.contest-header .timer{font-size:32px;font-weight:700;color:var(--gold);font-family:monospace;}
+.contest-header .sub{font-size:12px;color:var(--sub);}
+.prob-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px;transition:all .3s;}
+.prob-card.solved{border-color:var(--green);background:rgba(0,210,211,.06);}
+.prob-card.failed{border-color:var(--red);background:rgba(255,71,87,.04);}
+.prob-card.attempting{border-color:var(--accent);box-shadow:0 0 15px rgba(108,92,231,.2);}
+.prob-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.prob-head .prob-name{font-weight:700;font-size:14px;}
+.prob-head .prob-status{font-size:12px;padding:3px 10px;border-radius:8px;}
+.prob-head .prob-status.solving{color:var(--accent2);background:rgba(108,92,231,.15);}
+.prob-head .prob-status.ac{color:var(--green);background:rgba(0,210,211,.1);}
+.prob-head .prob-status.wa{color:var(--red);background:rgba(255,71,87,.1);}
+.prob-head .prob-status.tle{color:var(--gold);background:rgba(255,192,72,.1);}
+.prob-body{font-size:11px;color:var(--sub);}
+.prob-body .detail{display:flex;gap:12px;margin-bottom:6px;}
+.prob-progress{height:6px;background:rgba(0,0,0,.3);border-radius:3px;overflow:hidden;margin-top:6px;}
+.prob-progress .bar{height:100%;border-radius:3px;transition:width .3s;}
+.prob-log{font-size:10px;color:var(--sub);margin-top:6px;max-height:60px;overflow-y:auto;font-family:monospace;line-height:1.6;}
+.contest-scoreboard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-top:16px;}
+.contest-scoreboard h3{font-size:14px;color:var(--accent2);margin-bottom:10px;}
+/* ===== 装备系统 ===== */
+.gear-slot{background:var(--glass);border:2px dashed var(--border);border-radius:12px;padding:12px;min-height:80px;text-align:center;transition:all .3s;cursor:pointer;}
+.gear-slot.filled{border-style:solid;border-color:var(--accent);}
+.gear-slot:hover{border-color:var(--accent2);background:rgba(108,92,231,.08);}
+.gear-slot .slot-label{font-size:10px;color:var(--sub);margin-bottom:4px;}
+.gear-slot .slot-item{font-size:13px;font-weight:600;}
+.gear-slot .slot-stats{font-size:10px;color:var(--green);margin-top:2px;}
+.gear-bag-item{display:flex;align-items:center;padding:8px 12px;margin:3px 0;background:var(--glass);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;gap:8px;}
+.gear-bag-item:hover{background:rgba(255,255,255,.06);border-color:var(--accent);}
+.gear-bag-item .g-icon{font-size:20px;flex-shrink:0;}
+.gear-bag-item .g-info{flex:1;}
+.gear-bag-item .g-name{font-size:12px;font-weight:600;}
+.gear-bag-item .g-desc{font-size:10px;color:var(--sub);}
+.gear-bag-item .g-rarity{font-size:9px;font-weight:700;padding:1px 6px;border-radius:6px;}
+/* ===== 比赛日程提醒 ===== */
+.schedule-banner{background:linear-gradient(135deg,rgba(108,92,231,.15),rgba(253,121,168,.1));border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;gap:10px;font-size:12px;}
+.schedule-banner .icon{font-size:24px;}
+.schedule-banner .info{flex:1;}
+.schedule-banner .info b{color:var(--gold);}
+/* ===== 个人属性面板 ===== */
+.profile-card{position:relative;}
+.profile-header{display:flex;gap:16px;align-items:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.profile-avatar{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;flex-shrink:0;border:2px solid var(--border);}
+.profile-info{flex:1;min-width:0;}
+.profile-name{font-size:20px;font-weight:700;margin-bottom:2px;}
+.profile-sub{font-size:11px;color:var(--sub);margin-bottom:8px;}
+.profile-tags{display:flex;flex-wrap:wrap;gap:4px;}
+.profile-radar-wrap{display:flex;gap:16px;align-items:center;margin-bottom:16px;padding:12px;background:var(--glass);border-radius:12px;border:1px solid var(--border);}
+.profile-radar-wrap canvas{flex-shrink:0;}
+.radar-stats{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;}
+.radar-stat{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:rgba(0,0,0,.2);border-radius:6px;font-size:11px;}
+.rs-label{color:var(--sub);}
+.rs-val{color:var(--text);font-weight:600;}
+.profile-bars{margin-top:8px;}
+.equip-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.equip-mini{font-size:10px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--sub);white-space:nowrap;}
+.equip-mini.empty{opacity:.4;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.stat-item{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(0,0,0,.15);border-radius:6px;font-size:11px;}
+.si-label{color:var(--sub);}
+.si-val{color:var(--text);font-weight:600;}
+/* ===== 合成面板 ===== */
+.synth-row{display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(0,0,0,.15);border-radius:8px;margin-bottom:4px;font-size:11px;}
+.synth-row.can{background:rgba(253,121,168,.08);border:1px solid rgba(253,121,168,.2);}
+.synth-count{color:var(--sub);min-width:40px;text-align:center;}
+.synth-arrow{color:var(--gold);font-size:14px;}
+.synth-rate{color:var(--sub);font-size:10px;}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="app">
+
+<!-- ========== 选角 ========== -->
+<div id="S0">
+<div class="topbar"><h1>🖥️ 我不是oler</h1><div class="chip">信息学竞赛选手模拟器 · 硬核模式</div><button class="btn btn-blue btn-sm" onclick="showLoadMenu()">📂 读取存档</button></div>
+<div class="wrap">
+  <div class="card" style="text-align:center;margin:24px 0;">
+    <div style="font-size:42px;margin-bottom:8px;">⚡</div>
+    <h2 style="border:none;justify-content:center;font-size:22px;color:var(--text);">选择你的 OIer</h2>
+    <p style="color:var(--sub);font-size:13px;margin-top:6px;">⚠️ 硬核模式：训练收益低、衰减快、高属性递减、每天只有 2 个行动点</p>
+  </div>
+  <div id="hero-list" class="grid g4"></div>
+  <div style="text-align:center;margin-top:24px;">
+    <input id="pname" placeholder="输入选手ID（可选）" style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px 20px;color:var(--text);font-size:14px;width:240px;text-align:center;"/>
+    <br/>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">
+      <button class="btn btn-accent btn-lg" onclick="startGame()">🚀 踏入 OI 之路</button>
+      <button class="btn btn-pink btn-lg" onclick="randomHero()">🎲 随机选角</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ========== 主游戏 ========== -->
+<div id="S1" class="hidden">
+<div class="topbar">
+  <h1>🖥️ 我不是oler</h1>
+  <div class="topbar-stats" id="tbar"></div>
+  <div style="display:flex;gap:4px;">
+    <button class="btn btn-green btn-sm" onclick="save();render();">💾 保存</button>
+    <button class="btn btn-dark btn-sm" onclick="showSaveMenu()">📁 存档</button>
+  </div>
+</div>
+<div class="wrap">
+  <div class="timeline" id="timeline"></div>
+  <div class="nav" id="nav"></div>
+
+  <div id="T-main"></div>
+  <div id="T-train" class="hidden"></div>
+  <div id="T-contest" class="hidden"></div>
+  <div id="T-social" class="hidden"></div>
+  <div id="T-shop" class="hidden"></div>
+  <div id="T-online" class="hidden"></div>
+  <div id="T-camp" class="hidden"></div>
+  <div id="T-gear" class="hidden"></div>
+  <div id="T-rank" class="hidden"></div>
+  <div id="T-achv" class="hidden"></div>
+</div>
+</div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<div id="modal-root"></div>
+
+<script>
+/* ============================================================
+   我不是oler · 硬核版
+   - 每行动自动推进半天，2行动=1天
+   - 训练收益极低，高属性递减严重
+   - 衰减更快，压力更难控制
+   ============================================================ */
+
+// ===== 粒子背景 =====
+(function(){
+const c=document.getElementById('bg-canvas'),x=c.getContext('2d');
+let W,H,pts=[];
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight;}
+resize();window.addEventListener('resize',resize);
+for(let i=0;i<60;i++) pts.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.5,dx:(Math.random()-.5)*.3,dy:(Math.random()-.5)*.3,a:Math.random()*.4+.1});
+function draw(){x.clearRect(0,0,W,H);
+pts.forEach(p=>{p.x+=p.dx;p.y+=p.dy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle=`rgba(108,92,231,${p.a})`;x.fill();});
+// 连线
+for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+const d=Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y);
+if(d<120){x.beginPath();x.moveTo(pts[i].x,pts[i].y);x.lineTo(pts[j].x,pts[j].y);x.strokeStyle=`rgba(108,92,231,${.08*(1-d/120)})`;x.stroke();}}
+requestAnimationFrame(draw);}
+draw();
+})();
+
+// ===== 工具 =====
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function toast(text,type=''){
+  const el=document.createElement('div');el.className='toast '+type;el.innerHTML=text;
+  $('toasts').appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300);},3200);
+}
+
+// ===== 角色 =====
+const HEROES=[
+  {id:'prodigy',name:'林昊',full:'天才少年·林昊',emoji:'🧠',color:'#6c5ce7',
+   title:'初二自学完高中数学',desc:'数学天赋极高，思维深度一流，但代码实现粗心，体力堪忧。',
+   tags:['数学天才','思维S','代码C','体弱'],
+   base:{kn:32,cd:15,tk:48,hp:45,en:70,md:65,st:18,fame:8,coins:90},
+   talent:'math_genius',tal:'数学天才'},
+  {id:'hard',name:'张勤',full:'苦行僧·张勤',emoji:'💪',color:'#00d2d3',
+   title:'天道酬勤，日均14h训练',desc:'天赋平平但毅力惊人，靠刷题量碾压，思维深度是短板。',
+   tags:['努力型','代码A','思维C','肝帝'],
+   base:{kn:22,cd:35,tk:24,hp:68,en:82,md:58,st:22,fame:3,coins:70},
+   talent:'hard_worker',tal:'天道酬勤'},
+  {id:'late',name:'王迟',full:'大器晚成·王迟',emoji:'🌱',color:'#a29bfe',
+   title:'高二零基础入坑',desc:'起步极晚但学习能力惊人，抗压强，资源有限需精打细算。',
+   tags:['晚起步','学习快','抗压','穷'],
+   base:{kn:8,cd:12,tk:20,hp:62,en:88,md:72,st:8,fame:0,coins:40},
+   talent:'fast_learner',tal:'快速学习'},
+  {id:'girl',name:'苏晴',full:'破局者·苏晴',emoji:'👩‍💻',color:'#fd79a8',
+   title:'省队唯一女选手',desc:'细心稳定，DS和字符串强项，图论弱，心态管理优秀。',
+   tags:['女选手','细心','稳定','DS强'],
+   base:{kn:26,cd:30,tk:30,hp:50,en:75,md:78,st:8,fame:6,coins:80},
+   talent:'careful',tal:'心细如发'},
+  {id:'gamer',name:'陈竞',full:'转型者·陈竞',emoji:'🎮',color:'#54a0ff',
+   title:'电竞青训退役',desc:'手速逆天，debug神速，但算法基础薄弱，难题容易放弃。',
+   tags:['手速S','debug强','基础弱','浮躁'],
+   base:{kn:12,cd:42,tk:16,hp:55,en:72,md:82,st:3,fame:2,coins:110},
+   talent:'speedster',tal:'极速手速'},
+  {id:'rich',name:'赵富',full:'资源型·赵富',emoji:'💎',color:'#ffc048',
+   title:'名师一对一辅导长大',desc:'见识广博基础扎实，但抗压差、容易骄傲，商店打折。',
+   tags:['资源多','基础好','抗压弱','有钱'],
+   base:{kn:36,cd:28,tk:32,hp:48,en:68,md:70,st:28,fame:18,coins:280},
+   talent:'resourceful',tal:'资源充沛'},
+  {id:'rural',name:'李朴',full:'逆袭者·李朴',emoji:'🌾',color:'#00b894',
+   title:'用学校唯一电脑学OI',desc:'资源匮乏但天赋与意志力惊人，起步低，每天精力恢复更快。',
+   tags:['穷','意志强','天赋高','能吃苦'],
+   base:{kn:12,cd:16,tk:36,hp:72,en:88,md:55,st:8,fame:0,coins:20},
+   talent:'iron_will',tal:'钢铁意志'},
+  {id:'all',name:'周衡',full:'全能型·周衡',emoji:'⚖️',color:'#a29bfe',
+   title:'没有短板也没有长板吼吼吼',desc:'各项均衡稳定，教练最爱，但缺乏突破点，每日微量全属性加成。',
+   tags:['均衡','稳定','无短板','无特长'],
+   base:{kn:24,cd:24,tk:24,hp:62,en:72,md:70,st:10,fame:5,coins:90},
+   talent:'balanced',tal:'全能均衡'}
+];
+
+// ===== 天赋 =====
+const TALENTS={
+  math_genius:{desc:'数论训练+50%，但体力上限-10',tr:{math:1.5},hpCap:-10},
+  hard_worker:{desc:'所有训练+12%，精力消耗-8%',tr:{all:1.12},enMult:.92},
+  fast_learner:{desc:'知识获取+25%',tr:{kn:1.25}},
+  careful:{desc:'比赛稳定性+18%，暴击率提升',stab:.18},
+  speedster:{desc:'代码训练+35%',tr:{cd:1.35}},
+  resourceful:{desc:'商店7折',discount:.7},
+  iron_will:{desc:'精力消耗-20%，每日精力回复+5',enMult:.8,enRegen:5},
+  balanced:{desc:'每日全属性+0.3',dailyAll:.3}
+};
+
+// ===== 比赛日程（自动触发） =====
+const SCHEDULE=[
+  {day:10,id:'school',warn:3},
+  {day:30,id:'cspj',warn:5},
+  {day:65,id:'csps',warn:5},
+  {day:100,id:'noip',warn:7},
+  {day:155,id:'prov',warn:7},
+  {day:210,id:'noi',warn:10},
+  {day:300,id:'ioi',warn:10}
+];
+const GAME_END_DAY=365; // 游戏总天数
+
+// ===== 结局定义 =====
+// hard=随时可能触发游戏结束, soft=仅在 Day 330+ 评估，游戏结束时取最优结局
+const ENDINGS=[
+  {id:'ioi_gold',icon:'🏆',title:'IOI 金牌 · 传奇',sub:'你的名字将被永远铭刻在信息学竞赛史册上',
+   desc:'你站在了世界的巅峰，成为了无数OIer仰望的存在。金牌不仅证明了你的实力，更证明了无数个日夜的坚持与付出。清华北大MIT争着要你，未来无限可能。',
+   check:s=>s.aw.some(a=>a.includes('IOI')&&a.includes('一')),tier:'SSS',kind:'soft',minDay:300},
+  {id:'ioi_medal',icon:'🌍',title:'IOI 奖牌 · 世界级选手',sub:'国际赛场上的荣耀',
+   desc:'你代表国家征战IOI并载誉而归。这是绝大多数OIer无法企及的高度，你已经成为了传说。各大名校的保送通知排着队来。',
+   check:s=>s.aw.some(a=>a.includes('IOI')),tier:'SS',kind:'soft',minDay:300},
+  {id:'noi_gold',icon:'🥇',title:'NOI 金牌 · 国家队候选',sub:'距离世界之巅只有一步之遥',
+   desc:'NOI金牌让你成为了全国顶尖的选手，入选国家集训队。清华姚班向你敞开大门，你的名字被写进了学校的光荣榜。',
+   check:s=>s.aw.some(a=>a.includes('NOI')&&a.includes('一')),tier:'S',kind:'soft',minDay:210},
+  {id:'noi_medal',icon:'🎖️',title:'NOI 奖牌 · 国手',sub:'全国前50的荣耀',
+   desc:'NOI的奖牌证明了你是全国最优秀的OIer之一。虽然没能进入国家队，但你已经是无数人眼中的大佬。保送清北不成问题。',
+   check:s=>s.aw.some(a=>a.includes('NOI ')&&(a.includes('一')||a.includes('二'))),tier:'A',kind:'soft',minDay:210},
+  {id:'prov_pass',icon:'🏅',title:'省队选手 · 强者之路',sub:'省选突围，剑指NOI',
+   desc:'你在省选中脱颖而出，入选省队。这是对你实力的最好证明，接下来的NOI之路等待你去征服。',
+   check:s=>s.aw.some(a=>a.includes('省选')&&(a.includes('一')||a.includes('二'))),tier:'A',kind:'soft',minDay:155},
+  {id:'noip_gold',icon:'🥇',title:'NOIP 一等奖 · 省一选手',sub:'稳扎稳打的实力派',
+   desc:'NOIP一等奖让你在省内声名鹊起。虽然还没到全国级别，但你已经是学校里的传奇人物了，降一本线稳了。',
+   check:s=>s.aw.some(a=>a.includes('NOIP')&&a.includes('一')),tier:'B',kind:'soft',minDay:100},
+  {id:'csp_master',icon:'🏆',title:'CSP 大满贯',sub:'入门到提高全线通关',
+   desc:'你在CSP-J和CSP-S中都取得了好成绩，展现了扎实的基本功和持续进步的能力。这条路的未来值得期待。',
+   check:s=>s.aw.some(a=>a.includes('CSP-J')&&a.includes('一'))&&s.aw.some(a=>a.includes('CSP-S')),tier:'B',kind:'soft',minDay:65},
+  {id:'cf_legend',icon:'🔴',title:'CF 传奇 · 线上之王',sub:'Codeforces rating 2400+',
+   desc:'虽然线下赛成绩一般，但你在Codeforces上打出了一片天。高rating让你在国际社区拥有极高声望，很多选手都认识你的ID。',
+   check:s=>s.cfc>=20&&s.cd>=75,tier:'B',kind:'soft',minDay:200},
+  {id:'burnout',icon:'💔',title:'燃尽退赛',sub:'OI之路戛然而止',
+   desc:'长期的高压训练让你的身心彻底崩溃。你不得不离开OI的赛场，回归普通生活。也许有一天你会重新回来，但现在，你需要休息。',
+   check:s=>s.st>=100&&s.md<=10,tier:'D',kind:'hard'},
+  {id:'quit_academic',icon:'📖',title:'回归文化课',sub:'高考才是最终BOSS',
+   desc:'面对巨大的文化课压力和家长的劝说，你决定退出竞赛圈，全力备战高考。OI的经历让你学会了坚持，这份财富会伴随你一生。',
+   check:s=>s.day>=180&&s.st>80&&s.kn<40,tier:'C',kind:'hard'},
+  {id:'coach_path',icon:'👨‍🏫',title:'转型教练',sub:'桃李满天下的新起点',
+   desc:'虽然没有在比赛中取得顶尖成绩，但你对算法的深刻理解和教学热情让你成为了一名出色的教练。你培养的学生开始在各级比赛中崭露头角。',
+   check:s=>s.day>=300&&s.fame>=40&&s.tc>=150,tier:'B',kind:'soft',minDay:300},
+  {id:'code_pro',icon:'💻',title:'代码之神 · ACM选手',sub:'从OI走向ACM/ICPC',
+   desc:'你在OI中积累了强大的代码能力，决定在大学的ACM/ICPC赛场上继续征战。你的代码速度和准确性让你在大学竞赛中如鱼得水。',
+   check:s=>s.cd>=85&&s.cc>=80,tier:'A',kind:'soft',minDay:250},
+  {id:'modest',icon:'🌱',title:'平凡但充实',sub:'每一步都算数',
+   desc:'你的OI之路没有太多高光时刻，但每一天的训练都让你变得更好。你收获了知识、友谊和成长，这本身就是一段美好的旅程。',
+   check:s=>true,tier:'C',kind:'soft',minDay:0},
+  {id:'broke_quit',icon:'😢',title:'遗憾离场',sub:'OI之路到此结束',
+   desc:'种种原因让你不得不放弃OI。也许是经济压力，也许是身体原因，也许是失去了动力。但这段经历永远是你人生的一部分。',
+   check:s=>s.coins<=0&&s.hp<=20&&s.md<=15,tier:'E',kind:'hard'}
+];
+
+// ===== 比赛 =====
+const CONTESTS=[
+  {id:'school',name:'校内选拔赛',lv:'校',diff:25,rw:{coins:25,fame:4},req:{}},
+  {id:'cspj',name:'CSP-J 入门级',lv:'CSP-J',diff:38,rw:{coins:60,fame:12},req:{kn:28,cd:22}},
+  {id:'csps',name:'CSP-S 提高级',lv:'CSP-S',diff:58,rw:{coins:120,fame:25},req:{kn:48,cd:38}},
+  {id:'noip',name:'NOIP',lv:'NOIP',diff:74,rw:{coins:250,fame:50},req:{kn:62,cd:52,tk:45}},
+  {id:'prov',name:'省选',lv:'省选',diff:85,rw:{coins:400,fame:85},req:{kn:72,cd:62,tk:58}},
+  {id:'noi',name:'NOI',lv:'NOI',diff:94,rw:{coins:800,fame:160},req:{kn:82,cd:72,tk:68}},
+  {id:'ioi',name:'IOI 国际信奥',lv:'IOI',diff:99,rw:{coins:2500,fame:400},req:{kn:92,cd:85,tk:80}},
+  {id:'cf2',name:'CF Div.2',lv:'CF',diff:42,rw:{coins:45,fame:8},req:{cd:28}},
+  {id:'cf1',name:'CF Div.1',lv:'CF',diff:80,rw:{coins:200,fame:40},req:{cd:60,tk:50}},
+  {id:'arc',name:'AtCoder ARC',lv:'ARC',diff:65,rw:{coins:100,fame:20},req:{tk:42}},
+  // 扩充比赛
+  {id:'sim1',name:'校内模拟赛A',lv:'校',diff:18,rw:{coins:15,fame:2},req:{}},
+  {id:'sim2',name:'校内模拟赛B',lv:'校',diff:28,rw:{coins:20,fame:3},req:{}},
+  {id:'league',name:'校际联赛',lv:'校际',diff:35,rw:{coins:40,fame:8},req:{kn:20}},
+  {id:'regional',name:'区域预选赛',lv:'区域',diff:45,rw:{coins:80,fame:15},req:{kn:35,cd:25}},
+  {id:'invite',name:'名校邀请赛',lv:'邀请',diff:55,rw:{coins:100,fame:20},req:{kn:42,cd:35}},
+  {id:'online1',name:'洛谷月赛',lv:'线上',diff:40,rw:{coins:50,fame:10},req:{cd:30}},
+  {id:'online2',name:'牛客竞赛',lv:'线上',diff:48,rw:{coins:60,fame:12},req:{cd:35}},
+  {id:'online3',name:'AtCoder ABC',lv:'ABC',diff:50,rw:{coins:70,fame:14},req:{tk:38}},
+  {id:'camp1',name:'冬令营选拔',lv:'营',diff:70,rw:{coins:180,fame:35},req:{kn:55,cd:48}},
+  {id:'camp2',name:'夏令营对抗',lv:'营',diff:78,rw:{coins:220,fame:45},req:{kn:65,cd:55,tk:50}},
+  {id:'ccpc',name:'CCPC 区域赛',lv:'CCPC',diff:72,rw:{coins:200,fame:40},req:{kn:58,cd:50,tk:45}},
+  {id:'icpc',name:'ICPC 区域赛',lv:'ICPC',diff:82,rw:{coins:350,fame:70},req:{kn:68,cd:60,tk:55}},
+  {id:'noi_online',name:'NOI Online',lv:'NOI',diff:68,rw:{coins:150,fame:30},req:{kn:52,cd:42}}
+];
+
+// ===== 装备系统 (100件, 5稀有度) =====
+const SLOT_NAMES={keyboard:'⌨️键盘',mouse:'🖱️鼠标',monitor:'🖥️显示器',headphone:'🎧耳机',book:'📚书籍',special:'✨特殊'};
+const RARITY_ORDER=['N','R','SR','SSR','UR','MY','UL','SP','ET'];
+const RARITY_NAMES={N:'普通',R:'罕见',SR:'稀有',SSR:'史诗',UR:'传奇',MY:'神话',UL:'究极',SP:'超级',ET:'永恒'};
+const RARITY_COLORS={N:'#718096',R:'#54a0ff',SR:'#fd79a8',SSR:'#ffc048',UR:'#ff4757',MY:'#e056fd',UL:'#f9ca24',SP:'#00d2d3',ET:'#ff6348'};
+const RARITY_UPGRADE_CHANCE={N:.8,R:.6,SR:.4,SSR:.25,UR:.15,MY:.1,UL:.05,SP:.02,ET:.001};
+// 合成成功率（从当前等级合成到下一等级）
+const SYNTH_CHANCE={SSR:.5,UR:.3,MY:.15,UL:.05,SP:.01,ET:.001};
+// 等级倍率
+const TIER_MULT={N:1,R:2,SR:3.5,SSR:5.5,UR:9,MY:15,UL:25,SP:42,ET:72};
+// 每等级可升级次数
+const TIER_MAXLV={N:3,R:5,SR:8,SSR:10,UR:15,MY:20,UL:25,SP:30,ET:50};
+// 传奇及以上有天赋加成
+const TIER_TALENT={UR:{trainAll:1.02},MY:{trainAll:1.05},UL:{trainAll:1.08},SP:{trainAll:1.12},ET:{trainAll:1.18}};
+
+// ===== 装备基础模板（100件，每槽~17件）=====
+const EQUIP_BASES=[
+  // === 键盘 keyboard (17件) ===
+  {id:'kb01',n:'薄膜键盘',ic:'⌨️',slot:'keyboard',s:{cd:1}},
+  {id:'kb02',n:'办公键盘',ic:'⌨️',slot:'keyboard',s:{cd:1,md:0.5}},
+  {id:'kb03',n:'二手键盘',ic:'⌨️',slot:'keyboard',s:{cd:1.5}},
+  {id:'kb04',n:'网吧键盘',ic:'⌨️',slot:'keyboard',s:{cd:1.5,tk:0.5}},
+  {id:'kb05',n:'Cherry青轴',ic:'⌨️',slot:'keyboard',s:{cd:2,tk:1}},
+  {id:'kb06',n:'雷蛇黑寡妇',ic:'⌨️',slot:'keyboard',s:{cd:2.5}},
+  {id:'kb07',n:'罗技G Pro',ic:'⌨️',slot:'keyboard',s:{cd:2,md:1}},
+  {id:'kb08',n:'达尔优A87',ic:'⌨️',slot:'keyboard',s:{cd:1.5,tk:1.5}},
+  {id:'kb09',n:'Leopold FC660M',ic:'⌨️',slot:'keyboard',s:{cd:2.5,tk:1.5}},
+  {id:'kb10',n:'HHKB Lite2',ic:'⌨️',slot:'keyboard',s:{cd:2,tk:1.5,md:0.5}},
+  {id:'kb11',n:'Poker 3',ic:'⌨️',slot:'keyboard',s:{cd:3,tk:0.5}},
+  {id:'kb12',n:'Ducky One3',ic:'⌨️',slot:'keyboard',s:{cd:2.5,md:1.5}},
+  {id:'kb13',n:'HHKB Professional',ic:'⌨️',slot:'keyboard',s:{cd:3,tk:2,md:1}},
+  {id:'kb14',n:'Realforce R3',ic:'⌨️',slot:'keyboard',s:{cd:2.8,tk:2.5}},
+  {id:'kb15',n:'Cherry MX 8.0',ic:'⌨️',slot:'keyboard',s:{cd:3,tk:1.5,md:1.5}},
+  {id:'kb16',n:'Niz Pluto x87',ic:'⌨️',slot:'keyboard',s:{cd:2.5,tk:3,md:1}},
+  {id:'kb17',n:'定制机械键盘',ic:'⌨️',slot:'keyboard',s:{cd:3,tk:2,md:1.5}},
+  // === 鼠标 mouse (17件) ===
+  {id:'ms01',n:'办公鼠标',ic:'🖱️',slot:'mouse',s:{cd:1}},
+  {id:'ms02',n:'有线鼠标',ic:'🖱️',slot:'mouse',s:{cd:0.8,tk:0.8}},
+  {id:'ms03',n:'无线鼠标',ic:'🖱️',slot:'mouse',s:{cd:1.5}},
+  {id:'ms04',n:'游戏鼠标',ic:'🖱️',slot:'mouse',s:{cd:1.5,md:0.5}},
+  {id:'ms05',n:'罗技G304',ic:'🖱️',slot:'mouse',s:{cd:2,tk:1}},
+  {id:'ms06',n:'雷蛇蝰蛇',ic:'🖱️',slot:'mouse',s:{cd:2.5,md:0.5}},
+  {id:'ms07',n:'赛睿 Rival',ic:'🖱️',slot:'mouse',s:{cd:2,tk:1}},
+  {id:'ms08',n:'卓威 EC2',ic:'🖱️',slot:'mouse',s:{cd:1.5,tk:1.5}},
+  {id:'ms09',n:'罗技G Pro X',ic:'🖱️',slot:'mouse',s:{cd:2.5,tk:1.5}},
+  {id:'ms10',n:'Finalmouse',ic:'🖱️',slot:'mouse',s:{cd:3,tk:1,md:0.5}},
+  {id:'ms11',n:'冰豹 Kone XP',ic:'🖱️',slot:'mouse',s:{cd:2,tk:2,md:0.5}},
+  {id:'ms12',n:'雷蛇那伽',ic:'🖱️',slot:'mouse',s:{cd:2.5,tk:1.5,md:0.5}},
+  {id:'ms13',n:'罗技MX Master',ic:'🖱️',slot:'mouse',s:{cd:3,tk:2,md:1.5}},
+  {id:'ms14',n:'Razer Viper V3',ic:'🖱️',slot:'mouse',s:{cd:3.2,tk:2,md:1}},
+  {id:'ms15',n:'Pulsar X2',ic:'🖱️',slot:'mouse',s:{cd:2.8,tk:2.5,md:1.5}},
+  {id:'ms16',n:'Lamzu Atlantis',ic:'🖱️',slot:'mouse',s:{cd:3,tk:2,md:1}},
+  {id:'ms17',n:'定制电竞鼠标',ic:'🖱️',slot:'mouse',s:{cd:3,tk:2,md:1.5}},
+  // === 显示器 monitor (17件) ===
+  {id:'mn01',n:'CRT显示器',ic:'🖥️',slot:'monitor',s:{kn:1}},
+  {id:'mn02',n:'720p屏幕',ic:'🖥️',slot:'monitor',s:{kn:1.5}},
+  {id:'mn03',n:'1080p显示器',ic:'🖥️',slot:'monitor',s:{kn:1.5,md:0.5}},
+  {id:'mn04',n:'二手2K屏',ic:'🖥️',slot:'monitor',s:{kn:2}},
+  {id:'mn05',n:'AOC 2K 144Hz',ic:'🖥️',slot:'monitor',s:{kn:2.5,md:1}},
+  {id:'mn06',n:'Dell U2723QE',ic:'🖥️',slot:'monitor',s:{kn:3,md:0.5}},
+  {id:'mn07',n:'LG 27GP850',ic:'🖥️',slot:'monitor',s:{kn:2.5,cd:1}},
+  {id:'mn08',n:'BenQ PD2705U',ic:'🖥️',slot:'monitor',s:{kn:2,tk:1,md:0.5}},
+  {id:'mn09',n:'Dell U3223QE',ic:'🖥️',slot:'monitor',s:{kn:3,md:1.5}},
+  {id:'mn10',n:'LG 32UN880',ic:'🖥️',slot:'monitor',s:{kn:2.8,cd:1.5}},
+  {id:'mn11',n:'Samsung S34A',ic:'🖥️',slot:'monitor',s:{kn:2.5,tk:2,md:0.5}},
+  {id:'mn12',n:'ASUS ProArt',ic:'🖥️',slot:'monitor',s:{kn:3.5,md:1}},
+  {id:'mn13',n:'Apple Studio Display',ic:'🖥️',slot:'monitor',s:{kn:3.5,md:2}},
+  {id:'mn14',n:'EIZO CG319X',ic:'🖥️',slot:'monitor',s:{kn:3,tk:2.5,md:1.5}},
+  {id:'mn15',n:'LG UltraFine 5K',ic:'🖥️',slot:'monitor',s:{kn:3.5,cd:2,md:1.5}},
+  {id:'mn16',n:'Samsung Odyssey G9',ic:'🖥️',slot:'monitor',s:{kn:3,tk:3,md:2}},
+  {id:'mn17',n:'定制全息屏',ic:'🖥️',slot:'monitor',s:{kn:3.5,tk:2,md:2}},
+  // === 耳机 headphone (17件) ===
+  {id:'hp01',n:'有线耳塞',ic:'🎧',slot:'headphone',s:{md:1.5}},
+  {id:'hp02',n:'手机耳机',ic:'🎧',slot:'headphone',s:{md:1.5,kn:0.5}},
+  {id:'hp03',n:'入耳式耳机',ic:'🎧',slot:'headphone',s:{md:2}},
+  {id:'hp04',n:'头戴式耳机',ic:'🎧',slot:'headphone',s:{md:2,kn:0.5}},
+  {id:'hp05',n:'Sony WH-1000XM4',ic:'🎧',slot:'headphone',s:{md:2.5,kn:1}},
+  {id:'hp06',n:'AirPods Pro',ic:'🎧',slot:'headphone',s:{md:3,kn:0.5}},
+  {id:'hp07',n:'Bose QC45',ic:'🎧',slot:'headphone',s:{md:2.5,kn:1,tk:0.5}},
+  {id:'hp08',n:'铁三角M50x',ic:'🎧',slot:'headphone',s:{md:2,kn:1.5,tk:0.5}},
+  {id:'hp09',n:'Sony WH-1000XM5',ic:'🎧',slot:'headphone',s:{md:3,kn:2,tk:0.5}},
+  {id:'hp10',n:'AirPods Max',ic:'🎧',slot:'headphone',s:{md:3.5,kn:1.5,tk:0.5}},
+  {id:'hp11',n:'Sennheiser HD660S',ic:'🎧',slot:'headphone',s:{md:3,kn:2,tk:1}},
+  {id:'hp12',n:'Beyerdynamic DT990',ic:'🎧',slot:'headphone',s:{md:3,kn:2,tk:1}},
+  {id:'hp13',n:'Focal Utopia',ic:'🎧',slot:'headphone',s:{md:4,kn:3,tk:2}},
+  {id:'hp14',n:'Sennheiser HD800S',ic:'🎧',slot:'headphone',s:{md:3.5,kn:3.5,tk:1.5}},
+  {id:'hp15',n:'Hifiman Susvara',ic:'🎧',slot:'headphone',s:{md:4,kn:2.5,tk:2.5}},
+  {id:'hp16',n:'Audeze LCD-5',ic:'🎧',slot:'headphone',s:{md:3.5,kn:3,tk:2.5,cd:1}},
+  {id:'hp17',n:'定制监听耳机',ic:'🎧',slot:'headphone',s:{md:4,kn:3,tk:2}},
+  // === 书籍 book (17件) ===
+  {id:'bk01',n:'《算法导论》',ic:'📚',slot:'book',s:{kn:1.5,tk:0.5}},
+  {id:'bk02',n:'《竞赛数学》',ic:'📚',slot:'book',s:{kn:0.5,tk:1.5}},
+  {id:'bk03',n:'《深入浅出DP》',ic:'📚',slot:'book',s:{kn:1.5,cd:0.5}},
+  {id:'bk04',n:'《图论入门》',ic:'📚',slot:'book',s:{kn:0.5,tk:1.5,md:0.5}},
+  {id:'bk05',n:'《算法竞赛入门经典》',ic:'📚',slot:'book',s:{kn:2.5,tk:1.5,cd:0.5}},
+  {id:'bk06',n:'《挑战程序设计》',ic:'📚',slot:'book',s:{kn:2,tk:2,cd:1}},
+  {id:'bk07',n:'《信息学奥赛一本通》',ic:'📚',slot:'book',s:{kn:3,tk:1,cd:1}},
+  {id:'bk08',n:'《具体数学》',ic:'📚',slot:'book',s:{kn:1.5,tk:2.5,md:0.5}},
+  {id:'bk09',n:'《算法竞赛进阶指南》',ic:'📚',slot:'book',s:{kn:3,tk:2.5,cd:1.5}},
+  {id:'bk10',n:'《TAOCP Vol.1》',ic:'📚',slot:'book',s:{kn:2.5,tk:3,cd:1}},
+  {id:'bk11',n:'《组合数学》',ic:'📚',slot:'book',s:{kn:2,tk:3.5,md:0.5}},
+  {id:'bk12',n:'《线性代数与应用》',ic:'📚',slot:'book',s:{kn:3.5,tk:2.5,cd:1}},
+  {id:'bk13',n:'《算法设计与分析》',ic:'📚',slot:'book',s:{kn:3.5,tk:3,cd:2.5}},
+  {id:'bk14',n:'《TAOCP全集》',ic:'📚',slot:'book',s:{kn:4,tk:3,cd:2,md:1}},
+  {id:'bk15',n:'《算法宝石》',ic:'📚',slot:'book',s:{kn:3,tk:4,cd:2.5,md:1}},
+  {id:'bk16',n:'《OIer宝典》',ic:'📚',slot:'book',s:{kn:3.5,tk:3,cd:2.5}},
+  {id:'bk17',n:'《竟赛真题集》',ic:'📚',slot:'book',s:{kn:3,tk:3.5,cd:2}},
+  // === 特殊 special (17件) ===
+  {id:'sp01',n:'能量饮料',ic:'✨',slot:'special',s:{en:2}},
+  {id:'sp02',n:'咖啡',ic:'✨',slot:'special',s:{md:1.5,en:1}},
+  {id:'sp03',n:'维生素',ic:'✨',slot:'special',s:{hp:2}},
+  {id:'sp04',n:'蛋白棒',ic:'✨',slot:'special',s:{hp:1.5,en:1}},
+  {id:'sp05',n:'人体工学椅',ic:'✨',slot:'special',s:{hp:3,md:1.5,en:1}},
+  {id:'sp06',n:'升降桌',ic:'✨',slot:'special',s:{hp:2.5,md:2,cd:0.5}},
+  {id:'sp07',n:'护眼灯',ic:'✨',slot:'special',s:{hp:2,md:2.5,kn:0.5}},
+  {id:'sp08',n:'机械表',ic:'✨',slot:'special',s:{md:2,tk:1,en:0.5}},
+  {id:'sp09',n:'Herman Miller椅',ic:'✨',slot:'special',s:{hp:4,md:3,en:2}},
+  {id:'sp10',n:'双屏支架',ic:'✨',slot:'special',s:{hp:3,md:3.5,cd:1.5}},
+  {id:'sp11',n:'智能手环',ic:'✨',slot:'special',s:{hp:3.5,md:2.5,en:2.5}},
+  {id:'sp12',n:'冒想APP',ic:'✨',slot:'special',s:{md:4,tk:2,en:1.5}},
+  {id:'sp13',n:'私人工作室',ic:'✨',slot:'special',s:{hp:4,md:4,en:3}},
+  {id:'sp14',n:'AI编程助手',ic:'✨',slot:'special',s:{cd:4,tk:3}},
+  {id:'sp15',n:'营养团队',ic:'✨',slot:'special',s:{hp:5,md:3.5,en:4}},
+  {id:'sp16',n:'私人教练',ic:'✨',slot:'special',s:{hp:4,md:4.5,en:3.5,tk:2}},
+  {id:'sp17',n:'定制训练方案',ic:'✨',slot:'special',s:{hp:4.5,md:4,en:3.5}},
+];
+
+// ===== 程序化生成 900 件装备 (100基础 x 9等级) =====
+const TIER_PREFIX={N:'',R:'精良',SR:'稀有',SSR:'史诗',UR:'传奇',MY:'神话',UL:'究极',SP:'超级',ET:'永恒'};
+const EQUIPMENT=[];
+(function generateEquipment(){
+  EQUIP_BASES.forEach(base=>{
+    RARITY_ORDER.forEach(tier=>{
+      const mult=TIER_MULT[tier];
+      const scaled={};
+      for(let k in base.s) scaled[k]=Math.round(base.s[k]*mult*10)/10;
+      // 传奇及以上有全属性加成
+      if(TIER_TALENT[tier]){
+        const allBonus=Math.round(mult*0.3*10)/10;
+        scaled.all=allBonus;
+      }
+      const prefix=TIER_PREFIX[tier];
+      const name=prefix?prefix+'·'+base.n:base.n;
+      const descParts=[];
+      const nameMap={kn:'知识',cd:'代码',tk:'思维',md:'心态',hp:'体力',en:'精力',all:'全'};
+      for(let k in scaled) descParts.push(nameMap[k]+'+'+scaled[k]);
+      EQUIPMENT.push({
+        id:base.id+'_'+tier,
+        n:name,ic:base.ic,r:tier,slot:base.slot,
+        s:scaled,
+        desc:descParts.join(' '),
+        lv:TIER_MAXLV[tier],
+        talent:TIER_TALENT[tier]||null
+      });
+    });
+  });
+})();
+// 实际总数：EQUIP_BASES.length × 9
+
+// ===== 抽卡天赋池 =====
+const AWAKEN_TALENTS=[
+  // ===== SSR (6个) =====
+  {id:'genius',n:'天才觉醒',d:'全训练效果+20%',ic:'🌟',r:'SSR',eff:{trainAllMult:1.2}},
+  {id:'flash',n:'灵光一现',d:'训练15%概率双倍收益',ic:'⚡',r:'SSR',eff:{doubleChance:.15}},
+  {id:'timelord',n:'时间领主',d:'每日行动力+1',ic:'⏳',r:'SSR',eff:{extraAp:1}},
+  {id:'destiny',n:'命运之轮',d:'抽卡SSR概率翻倍',ic:'🎰',r:'SSR',eff:{gachaSsrMult:2}},
+  {id:'phoenix',n:'涅槃重生',d:'压力越高训练效果越强(+30%)',ic:'🔥',r:'SSR',eff:{stressBonus:.3}},
+  {id:'omniscient',n:'全知全能',d:'属性递减閾值提高10点',ic:'👁️',r:'SSR',eff:{dimThreshold:10}},
+  // ===== SR (12个) =====
+  {id:'memory',n:'过目不忘',d:'知识获取+30%',ic:'🧬',r:'SR',eff:{trainKnMult:1.3}},
+  {id:'coder',n:'代码直觉',d:'代码训练+35%',ic:'⌨️',r:'SR',eff:{trainCdMult:1.35}},
+  {id:'maths',n:'数学直觉',d:'思维训练+30%',ic:'🔢',r:'SR',eff:{trainTkMult:1.3}},
+  {id:'focus',n:'心如止水',d:'比赛稳定性+15%',ic:'🧘',r:'SR',eff:{stab:.15}},
+  {id:'golden',n:'黄金时代',d:'比赛奖励金币+50%',ic:'💰',r:'SR',eff:{contestCoinsMult:1.5}},
+  {id:'equip_luck',n:'装备猎人',d:'装备掉落概率+30%',ic:'🎒',r:'SR',eff:{equipDropMult:1.3}},
+  {id:'fame_star',n:'名声大噪',d:'名望获取+40%',ic:'⭐',r:'SR',eff:{fameMult:1.4}},
+  {id:'camp_master',n:'集训达人',d:'集训效果+25%',ic:'🏕️',r:'SR',eff:{campMult:1.25}},
+  {id:'zen',n:'禅定',d:'压力积累-40%',ic:'🧘',r:'SR',eff:{stressMult:-.4}},
+  {id:'bookworm',n:'书虫',d:'知识训练+45%',ic:'📚',r:'SR',eff:{trainKnMult:1.45}},
+  {id:'speed_demon',n:'极速恶魔',d:'代码训练+50%',ic:'💻',r:'SR',eff:{trainCdMult:1.5}},
+  {id:'mind_reader',n:'读心术',d:'思维训练+45%',ic:'🧠',r:'SR',eff:{trainTkMult:1.45}},
+  // ===== R (16个) =====
+  {id:'iron',n:'铁人',d:'精力消耗-15%',ic:'💪',r:'R',eff:{enMult:-.15}},
+  {id:'antistress',n:'抗压体质',d:'压力积累-25%',ic:'🛡️',r:'R',eff:{stressMult:-.25}},
+  {id:'charm',n:'人格魅力',d:'社交效果+40%',ic:'✨',r:'R',eff:{socialMult:1.4}},
+  {id:'regen',n:'快速恢复',d:'每日精力+8',ic:'❤️‍🔥',r:'R',eff:{dailyEn:8}},
+  {id:'early_bird',n:'早睡早起',d:'每日精力+5 心态+2',ic:'🌅',r:'R',eff:{dailyEn:5,dailyMd:2}},
+  {id:'coffee_addict',n:'咖啡成瘾',d:'精力消耗-20% 压力+5/天',ic:'☕',r:'R',eff:{enMult:-.2,dailySt:5}},
+  {id:'social_butterfly',n:'社交蝴蝶',d:'好友加成效果翻倍',ic:'🦋',r:'R',eff:{friendMult:2}},
+  {id:'night_owl',n:'夜猫子',d:'每日额外行动力+0.5',ic:'🦉',r:'R',eff:{extraAp:0.5}},
+  {id:'frugal',n:'勤俭节约',d:'商店价格-20%',ic:'🏷️',r:'R',eff:{shopDiscount:.2}},
+  {id:'competitive',n:'竞争意识',d:'联机胜率+15%',ic:'⚔️',r:'R',eff:{battleBonus:.15}},
+  {id:'resilient',n:'韧性十足',d:'心态下降速度-30%',ic:'🛡️',r:'R',eff:{mdDecay:-.3}},
+  {id:'healthy',n:'健康生活',d:'每日体力+5',ic:'🥗',r:'R',eff:{dailyHp:5}},
+  {id:'lucky_charm',n:'幸运符',d:'事件正面概率+25%',ic:'🍀',r:'R',eff:{luckMult:1.25}},
+  {id:'fast_heal',n:'自愈能力',d:'每日压力-3',ic:'💚',r:'R',eff:{dailySt:-3}},
+  {id:'gacha_luck',n:'抽卡运势',d:'抽卡SR概率+5%',ic:'🎴',r:'R',eff:{gachaSrBonus:.05}},
+  {id:'training_addict',n:'训练狂',d:'训练次数加倍时额外+1属性',ic:'🏋️',r:'R',eff:{trainBonus:1}},
+  // ===== N (16个) =====
+  {id:'lucky',n:'幸运之星',d:'事件正面概率+20%',ic:'🍀',r:'N',eff:{luckMult:1.2}},
+  {id:'persevere',n:'百折不挠',d:'失败后恢复+50%',ic:'🔥',r:'N',eff:{failRecover:.5}},
+  {id:'coin_finder',n:'拾金不昧',d:'每日金币+5',ic:'💰',r:'N',eff:{dailyCoins:5}},
+  {id:'calm',n:'平静内心',d:'心态+3(永久)',ic:'☮️',r:'N',eff:{flatMd:3}},
+  {id:'strong_body',n:'强健体魄',d:'体力上限+10',ic:'💪',r:'N',eff:{hpCap:10}},
+  {id:'energetic',n:'精力充沛',d:'精力上限+10',ic:'⚡',r:'N',eff:{enCap:10}},
+  {id:'sharp',n:'思维敏捷',d:'思维+1(永久)',ic:'🧠',r:'N',eff:{flatTk:1}},
+  {id:'diligent',n:'勤能补拙',d:'代码+1(永久)',ic:'💻',r:'N',eff:{flatCd:1}},
+  {id:'curious',n:'好奇心强',d:'知识+1(永久)',ic:'📚',r:'N',eff:{flatKn:1}},
+  {id:'optimist',n:'乐观主义',d:'心态上限+10',ic:'😊',r:'N',eff:{mdCap:10}},
+  {id:'thrifty',n:'节约达人',d:'商店价格-10%',ic:'🏷️',r:'N',eff:{shopDiscount:.1}},
+  {id:'networker',n:'社交新人',d:'好友上限+2',ic:'👥',r:'N',eff:{friendCap:2}},
+  {id:'reader',n:'阅读习惯',d:'知识训练+10%',ic:'📖',r:'N',eff:{trainKnMult:1.1}},
+  {id:'typer',n:'打字练习',d:'代码训练+10%',ic:'⌨️',r:'N',eff:{trainCdMult:1.1}},
+  {id:'thinker',n:'思考习惯',d:'思维训练+10%',ic:'💭',r:'N',eff:{trainTkMult:1.1}},
+  {id:'meditate',n:'冒想入门',d:'每日压力-1',ic:'🧘',r:'N',eff:{dailySt:-1}},
+];
+const GACHA_POOL=[
+  {r:'SSR',chance:.03},{r:'SR',chance:.12},{r:'R',chance:.35},{r:'N',chance:.50}
+];
+const GACHA_N_REWARDS=[
+  {n:'💰 金币+20',eff:s=>{s.coins+=20;}},{n:'⚡ 精力+15',eff:s=>{s.en=clamp(s.en+15);}},
+  {n:'😊 心态+8',eff:s=>{s.md=clamp(s.md+8);}},{} // 空卡
+];
+
+// ===== 集训类型 =====
+const CAMPS=[
+  {id:'week',n:'🏕️ 一周集训',d:'7天密集训练，训练效果x1.5',days:7,cost:80,mult:1.5,talChance:.25},
+  {id:'half',n:'🏔️ 半月集训',d:'15天特训，训练效果x1.8',days:15,cost:180,mult:1.8,talChance:.35},
+  {id:'month',n:'⛰️ 月度集训',d:'30天魔鬼训练，训练效果x2.2',days:30,cost:400,mult:2.2,talChance:.5},
+  {id:'province',n:'🏆 省队集训',d:'20天省队级别训练',days:20,cost:300,mult:2.0,talChance:.6,req:{kn:50,cd:40}},
+  {id:'national',n:'🥇 国家队集训',d:'15天国家队级别',days:15,cost:600,mult:2.5,talChance:.8,req:{kn:75,cd:65,tk:60}}
+];
+
+// ===== 随机事件（60+） =====
+const EVENTS=[
+  // 正面（概率较低）
+  {t:'good',x:'💡 灵光一闪！洗澡时想通了卡了三天的题',e:{tk:1.5,kn:1}},
+  {t:'good',x:'🎉 洛谷题解被评为"优秀"',e:{fame:4,md:5,coins:15}},
+  {t:'good',x:'📦 毕业学长送了一箱竞赛书',e:{kn:3}},
+  {t:'good',x:'🏫 学校追加 OI 经费',e:{coins:40}},
+  {t:'good',x:'🤝 偶遇 NOI 金牌学长，获得宝贵建议',e:{kn:2,tk:1.5}},
+  {t:'good',x:'🍀 今天状态出奇好，效率翻倍',e:{md:6,en:10}},
+  {t:'good',x:'📺 B站发现宝藏算法教程',e:{kn:2.5}},
+  {t:'good',x:'🎯 模拟赛 AK！信心爆棚',e:{md:10,tk:1.5,fame:2}},
+  {t:'good',x:'🍕 队友请吃火锅',e:{md:6,hp:5}},
+  {t:'good',x:'💻 发现一套神级模板',e:{cd:2.5}},
+  {t:'good',x:'🌟 教练当众表扬了你',e:{md:8,st:-5}},
+  {t:'good',x:'📱 OI博客粉丝破千',e:{fame:6,md:3}},
+  {t:'good',x:'🏃 晨跑5公里，神清气爽',e:{hp:8,en:6,md:3}},
+  {t:'good',x:'🎁 生日收到新键盘',e:{cd:2,md:10}},
+  {t:'good',x:'📚 图书馆翻到绝版书',e:{kn:4}},
+  // 负面（概率较高）
+  {t:'bad',x:'🤒 重感冒，头晕无法集中',e:{en:-18,hp:-8,md:-4}},
+  {t:'bad',x:'💔 一道题卡了五天，崩溃了',e:{md:-12,st:10}},
+  {t:'bad',x:'😴 昨晚熬夜，今天废了',e:{en:-22,hp:-6}},
+  {t:'bad',x:'🖥️ 电脑蓝屏，未保存代码全丢',e:{md:-15,cd:-1}},
+  {t:'bad',x:'😰 模拟赛爆零',e:{md:-14,st:12,fame:-1}},
+  {t:'bad',x:'🗣️ 和队友吵架了',e:{md:-8,st:6}},
+  {t:'bad',x:'📵 被班主任没收手机',e:{md:-10}},
+  {t:'bad',x:'🤕 久坐腰疼，去医院检查',e:{hp:-12,en:-8,coins:-30}},
+  {t:'bad',x:'😵 考试紧张发挥失常',e:{st:15,md:-8}},
+  {t:'bad',x:'🌧️ 连下一周雨，心情阴郁',e:{md:-6}},
+  {t:'bad',x:'📉 瓶颈期！怎么都进步不了',e:{md:-8,tk:-1.5}},
+  {t:'bad',x:'🔥 OJ宕机一整天',e:{cd:-.5,md:-4}},
+  {t:'bad',x:'🏥 手腕腱鞘炎发作',e:{cd:-1.5,hp:-6,md:-5}},
+  {t:'bad',x:'📊 文化课月考倒数，被家长训了',e:{st:10,md:-8,en:-5}},
+  {t:'bad',x:'💸 钱包丢了',e:{coins:-50,md:-3}},
+  {t:'bad',x:'🦷 牙疼去看牙医',e:{coins:-40,hp:-4,md:-3}},
+  {t:'bad',x:'📝 被选为学生会干事，占用大量时间',e:{en:-12,st:6}},
+  {t:'bad',x:'😶 被教练冷落了',e:{md:-6,st:4}},
+  {t:'bad',x:'🐛 Debug一整天毫无进展',e:{en:-15,md:-8,cd:-.5}},
+  {t:'bad',x:'📉 CF rating 暴跌200分',e:{md:-10,fame:-3}},
+  // 史诗（极低概率）
+  {t:'epic',x:'⭐ 被选入省队集训！',e:{fame:25,kn:5,md:15}},
+  {t:'epic',x:'🏆 线上比赛意外获特等奖',e:{fame:20,coins:150,md:18}},
+  {t:'epic',x:'🎓 NOI金牌选手亲自带训一周',e:{kn:8,tk:5,cd:4}},
+  {t:'epic',x:'💡 发明新优化技巧，社区轰动',e:{fame:30,tk:6}},
+  {t:'epic',x:'📖 题解被收入 OI Wiki',e:{fame:15,kn:3}},
+  {t:'epic',x:'🌈 顿悟！高深算法本质如此简单',e:{kn:10,tk:8,md:10}},
+  {t:'epic',x:'💰 获得竞赛奖学金',e:{coins:350,fame:12}},
+  // 中性事件
+  {t:'event',x:'🎪 科技节要展示OI成果',e:{fame:3,st:3}},
+  {t:'event',x:'📋 教练制定魔鬼训练计划',e:{kn:1.5,cd:1,st:5}},
+  {t:'event',x:'🎬 有人拍OI纪录片',e:{fame:5,st:4}},
+  {t:'event',x:'🏕️ 夏令营邀请（需付费）',e:{kn:3,fame:3,coins:-40}},
+  {t:'event',x:'🔔 新学期文化课压力倍增',e:{en:-8,st:6}},
+  {t:'event',x:'👨‍🏫 教练让你带新人',e:{fame:4,tk:1.5,st:2}},
+  {t:'event',x:'📊 班主任要求平衡文化课',e:{st:8,md:-3,en:-5}},
+  {t:'event',x:'🎲 CF遇到传奇选手聊天',e:{tk:3,md:3}},
+  {t:'event',x:'🏠 搬了新宿舍，适应期',e:{en:-6,md:-3,hp:-3}},
+  {t:'event',x:'☕ 发现学校旁边新开的咖啡店',e:{md:4}},
+  {t:'event',x:'📱 OI群里在讨论一道神仙题',e:{tk:2,kn:1}},
+  {t:'event',x:'🎵 听歌刷题，效率意外不错',e:{md:3,kn:1}},
+  {t:'event',x:'🌙 失眠了一整夜',e:{en:-15,hp:-5,st:3}}
+];
+
+// ===== 商品 =====
+const SHOP=[
+  {id:'b1',n:'《算法导论》',d:'知识+4',p:120,e:{kn:4},once:1},
+  {id:'b2',n:'《挑战程序设计竞赛》',d:'知识+2.5 思维+1.5',p:100,e:{kn:2.5,tk:1.5},once:1},
+  {id:'b3',n:'《具体数学》',d:'思维+4',p:150,e:{tk:4},once:1},
+  {id:'b4',n:'《算法竞赛进阶指南》',d:'知识+3 代码+2',p:130,e:{kn:3,cd:2},once:1},
+  {id:'c1',n:'☕ 咖啡',d:'精力+12',p:12,e:{en:12}},
+  {id:'c2',n:'🥤 能量饮料',d:'精力+8 体力+3',p:10,e:{en:8,hp:3}},
+  {id:'c3',n:'🍫 巧克力',d:'心态+5 精力+3',p:8,e:{md:5,en:3}},
+  {id:'k1',n:'⌨️ 机械键盘',d:'代码+3',p:200,e:{cd:3},once:1},
+  {id:'m1',n:'🖥️ 双屏显示器',d:'代码+2 知识+1',p:350,e:{cd:2,kn:1},once:1},
+  {id:'ch',n:'🪑 人体工学椅',d:'体力上限+8',p:250,e:{hp:8},once:1},
+  {id:'co',n:'📹 线上课程',d:'知识+5',p:180,e:{kn:5},once:1},
+  {id:'ca',n:'🏕️ 集训报名',d:'全属性+3',p:500,e:{kn:3,cd:3,tk:3},once:1},
+  {id:'pi',n:'💊 减压药',d:'压力-15',p:25,e:{st:-15}},
+  {id:'vi',n:'💊 维生素',d:'体力+5 精力+5',p:15,e:{hp:5,en:5}},
+  {id:'sl',n:'😴 褪黑素',d:'精力+18 心态+3',p:18,e:{en:18,md:3}},
+  {id:'ti',n:'🎫 比赛直通券',d:'跳过冷却',p:80,e:{},once:1}
+];
+
+// ===== 成就（40+）=====
+// 每个成就对应一枚异相奖章，提供永久加成
+const ACHVS=[
+  {id:'t1',n:'初入OI',d:'首次训练',i:'📚',c:s=>s.tc>=1,m:{kn:.5}},
+  {id:'t2',n:'训练狂魔',d:'训练50次',i:'💪',c:s=>s.tc>=50,m:{kn:1,cd:.5}},
+  {id:'t3',n:'百日苦修',d:'训练200次',i:'🔥',c:s=>s.tc>=200,m:{kn:2,cd:1,tk:1}},
+  {id:'c1',n:'代码新手',d:'刷题20次',i:'💻',c:s=>s.cc>=20,m:{cd:.5}},
+  {id:'c2',n:'代码机器',d:'刷题100次',i:'⌨️',c:s=>s.cc>=100,m:{cd:1.5}},
+  {id:'fc',n:'初出茅庐',d:'首次比赛',i:'🏆',c:s=>s.cnc>=1,m:{fame:2}},
+  {id:'cj',n:'CSP-J 一等',d:'CSP-J一等奖',i:'🥇',c:s=>s.aw.some(a=>a.includes('CSP-J')&&a.includes('一')),m:{kn:2,cd:1}},
+  {id:'cs',n:'CSP-S 一等',d:'CSP-S一等奖',i:'🏅',c:s=>s.aw.some(a=>a.includes('CSP-S')&&a.includes('一')),m:{kn:3,cd:2}},
+  {id:'np',n:'NOIP 金牌',d:'NOIP一等奖',i:'🥇',c:s=>s.aw.some(a=>a.includes('NOIP')&&a.includes('一')),m:{kn:4,cd:3,tk:2}},
+  {id:'no',n:'NOI 奖牌',d:'NOI获奖',i:'🎖️',c:s=>s.aw.some(a=>a.includes('NOI ')&&(a.includes('一')||a.includes('二'))),m:{kn:5,cd:4,tk:3}},
+  {id:'io',n:'IOI 传说',d:'IOI获奖',i:'🌍',c:s=>s.aw.some(a=>a.includes('IOI')),m:{kn:8,cd:6,tk:5}},
+  {id:'ri',n:'小富翁',d:'金币500+',i:'💰',c:s=>s.coins>=500,m:{md:2}},
+  {id:'fa',n:'名声远扬',d:'名望80+',i:'⭐',c:s=>s.fame>=80,m:{fame:5}},
+  {id:'a8',n:'全能选手',d:'三维均80+',i:'🌟',c:s=>s.kn>=80&&s.cd>=80&&s.tk>=80,m:{kn:3,cd:3,tk:3}},
+  {id:'km',n:'知识巅峰',d:'知识量95+',i:'📖',c:s=>s.kn>=95,m:{kn:5}},
+  {id:'cm',n:'代码之神',d:'代码力95+',i:'⌨️',c:s=>s.cd>=95,m:{cd:5}},
+  {id:'w1',n:'常胜将军',d:'联机10胜',i:'⚔️',c:s=>s.ow>=10,m:{tk:1}},
+  {id:'w2',n:'无敌是多么寂寞',d:'联机30胜',i:'👑',c:s=>s.ow>=30,m:{tk:3,cd:2}},
+  {id:'f5',n:'社交达人',d:'5位好友',i:'👥',c:s=>s.fr.length>=5,m:{md:3}},
+  {id:'d3',n:'月度坚持',d:'30天',i:'📅',c:s=>s.day>=30,m:{md:1}},
+  {id:'d10',n:'百日修行',d:'100天',i:'📅',c:s=>s.day>=100,m:{kn:1,cd:1,tk:1}},
+  {id:'d36',n:'一年之约',d:'365天',i:'🎂',c:s=>s.day>=365,m:{kn:3,cd:3,tk:3,md:3}},
+  {id:'s0',n:'心如止水',d:'压力为0',i:'🧘',c:s=>s.st<=0,m:{md:2}},
+  {id:'s10',n:'压力爆表',d:'压力100',i:'😰',c:s=>s.st>=100,m:{hp:3}},
+  {id:'bk',n:'破产',d:'金币归零',i:'😭',c:s=>s.coins<=0,m:{md:1}},
+  {id:'bw',n:'书虫',d:'买齐所有书',i:'📚',c:s=>['b1','b2','b3','b4'].every(i=>s.bought.includes(i)),m:{kn:3}},
+  {id:'cf',n:'CF大师',d:'CF训练15次',i:'🔴',c:s=>s.cfc>=15,m:{cd:2,tk:1}},
+  {id:'rt',n:'退赛勇士',d:'比赛爆零3次',i:'💀',c:s=>s.zeroCount>=3,m:{md:3}},
+  // 新增成就
+  {id:'ge1',n:'装备初心者',d:'装备第一件物品',i:'🎒',c:s=>Object.values(s.gear).some(v=>v),m:{kn:.5,cd:.5}},
+  {id:'ge2',n:'装备满载',d:'6个槽位全部装备',i:'🛡️',c:s=>Object.values(s.gear).every(v=>v),m:{kn:2,cd:2,tk:2}},
+  {id:'ge3',n:'史诗装备',d:'获得一件SSR装备',i:'✨',c:s=>Object.values(s.gear).some(v=>v&&v.r==='SSR')||s.gearBag.some(v=>v.r==='SSR'),m:{kn:2}},
+  {id:'ge4',n:'传说装备',d:'获得一件UR装备',i:'👑',c:s=>Object.values(s.gear).some(v=>v&&v.r==='UR')||s.gearBag.some(v=>v.r==='UR'),m:{kn:3,cd:2}},
+  {id:'cn5',n:'比赛常客',d:'参加10场比赛',i:'🏆',c:s=>s.cnc>=10,m:{tk:2,fame:3}},
+  {id:'cn10',n:'征战四方',d:'参加30场比赛',i:'🌐',c:s=>s.cnc>=30,m:{kn:3,tk:3,fame:5}},
+  {id:'aw5',n:'奖牌收割机',d:'累计5个奖项',i:'🥇',c:s=>s.aw.length>=5,m:{kn:2,fame:5}},
+  {id:'aw10',n:'荣誉满载',d:'累计10个奖项',i:'🏆',c:s=>s.aw.length>=10,m:{kn:4,cd:2,fame:8}},
+  {id:'tk50',n:'思维达人',d:'思维95+',i:'🧠',c:s=>s.tk>=95,m:{tk:5}},
+  {id:'md100',n:'心态如钢',d:'心态100',i:'💎',c:s=>s.md>=100,m:{md:5}},
+  {id:'camp1',n:'集训新人',d:'首次参加集训',i:'🏕️',c:s=>s.campCount>=1,m:{kn:1}},
+  {id:'camp3',n:'集训老手',d:'参加3次集训',i:'🏕️',c:s=>s.campCount>=3,m:{kn:3,cd:2}},
+  {id:'gacha5',n:'抽卡初试',d:'抽卡5次',i:'🎰',c:s=>s.gachaCount>=5,m:{md:1}},
+  {id:'gacha20',n:'深度玩家',d:'抽卡20次',i:'🎰',c:s=>s.gachaCount>=20,m:{kn:2,cd:1}},
+];
+
+// ===== AI对手 =====
+const AI=[
+  {n:'tourist_AI',s:96,e:'👑'},{n:'jiangly_bot',s:92,e:'🤖'},{n:'Petr_sim',s:84,e:'🧮'},
+  {n:'ecnerwala',s:80,e:'⚡'},{n:'neal_AI',s:77,e:'🎯'},{n:'Um_nik',s:90,e:'🦊'},
+  {n:'Benq_fan',s:74,e:'🐄'},{n:'scut_hj',s:72,e:'🐉'},{n:'萌新orz',s:40,e:'🐣'},
+  {n:'暴力选手',s:52,e:'🔨'},{n:'打表达人',s:48,e:'📋'},{n:'骗分专家',s:38,e:'🎭'},
+  {n:'爆零勇士',s:22,e:'💀'},{n:'划水达人',s:28,e:'🏊'},{n:'省队大佬',s:86,e:'🏆'},
+  {n:'NOI铜牌',s:66,e:'🥉'},{n:'NOI银牌',s:76,e:'🥈'},{n:'NOI金牌',s:89,e:'🥇'},
+  {n:'IOI选手',s:95,e:'🌍'},{n:'校内第一',s:58,e:'🎓'},{n:'CF红名',s:82,e:'🔴'},
+  {n:'AtCoder橙',s:70,e:'🟠'},{n:'蓝名选手',s:55,e:'🔵'},{n:'绿名萌新',s:35,e:'🟢'}
+];
+
+// ===== NPC好友 =====
+const NPC=[
+  {n:'小明',e:'👦',tr:'乐观开朗',b:{md:1.5}},{n:'阿强',e:'💪',tr:'训练狂魔',b:{cd:.3}},
+  {n:'学霸',e:'🤓',tr:'无所不知',b:{kn:.3}},{n:'老王',e:'👴',tr:'经验丰富',b:{tk:.3}},
+  {n:'小花',e:'🌸',tr:'暖心',b:{st:-1}},{n:'大佬A',e:'🧠',tr:'省队选手',b:{tk:.5}},
+  {n:'教练',e:'👨‍🏫',tr:'严厉关心',b:{kn:.2,cd:.2}},{n:'同桌',e:'📝',tr:'文化课学霸',b:{md:.8}},
+  {n:'网友B',e:'🌐',tr:'CF认识的',b:{cd:.2}},{n:'学姐',e:'👩',tr:'温柔鼓励',b:{md:1,st:-.5}}
+];
+
+// ===== 游戏状态 =====
+let G=null;
+function newState(idx,name){
+  const h=HEROES[idx];
+  const t=TALENTS[h.talent];
+  return {
+    idx,heroName:h.name,heroFull:h.full,emoji:h.emoji,talent:h.talent,tal:h.tal,
+    name:name||h.name,
+    day:1,ap:2,maxAp:2, // ap = action points per day
+    ...JSON.parse(JSON.stringify(h.base)),
+    maxHp:100+(t.hpCap||0),maxEn:100,maxMd:100,
+    tc:0,cc:0,cfc:0,cnc:0,ow:0,ol:0,zeroCount:0,campCount:0,gachaCount:0,
+    aw:[],fr:[NPC[0],NPC[1]],bought:[],achs:[],
+    logs:[],blog:[],
+    ccd:0,ecd:0,totalScore:0,
+    scheduleDone:[], // 已触发的日程赛ID
+    gameOver:false,endingId:null,milestones:[],
+    unlockedTalents:[],
+    camp:null,
+    tickets:0,pity:0,
+    gear:{keyboard:null,mouse:null,monitor:null,headphone:null,book:null,special:null},
+    gearBag:[],medals:0
+  };
+}
+
+// ===== 选角渲染 =====
+let selIdx=0;
+function renderHeroes(){
+  $('hero-list').innerHTML=HEROES.map((h,i)=>`
+    <div class="hero-card ${i===selIdx?'sel':''}" onclick="selHero(${i})">
+      <div class="hero-avatar" style="background:linear-gradient(135deg,${h.color},${h.color}66);">${h.emoji}</div>
+      <div class="hero-name">${h.full}</div>
+      <div class="hero-sub">${h.title}</div>
+      <div class="hero-desc">${h.desc}</div>
+      <div class="tags">
+        ${h.tags.map(t=>`<span class="tag">${t}</span>`).join('')}
+        <span class="tag t-gold">🌟 ${h.tal}</span>
+      </div>
+      <div class="tags" style="margin-top:6px;">
+        <span class="tag" style="font-size:9px;">KN:${h.base.kn} CD:${h.base.cd} TK:${h.base.tk}</span>
+      </div>
+    </div>`).join('');
+}
+function selHero(i){selIdx=i;document.querySelectorAll('.hero-card').forEach((el,x)=>el.classList.toggle('sel',x===i));}
+
+function randomHero(){
+  selIdx=Math.floor(Math.random()*HEROES.length);
+  document.querySelectorAll('.hero-card').forEach((el,x)=>el.classList.toggle('sel',x===selIdx));
+  // 随机生成名字
+  const names=['小明','阿强','学霸','大佬','萌新','orz','dalao','蒟蒻','CFer','NOIer','AK选手','暴力选手','贪心选手','DP大师','图论高手','数据结构王'];
+  $('pname').value=pick(names)+rand(100,999);
+  toast(`🎲 随机选择了：${HEROES[selIdx].full}`,'good');
+}
+
+function startGame(){
+  G=newState(selIdx,$('pname').value.trim());
+  $('S0').classList.add('hidden');$('S1').classList.remove('hidden');
+  log(`🚀 ${G.name} 踏入 OI 之路！天赋：${G.tal}`,'epic');
+  log(`📋 ${HEROES[selIdx].title}，OI 之路充满荆棘`,'event');
+  // 传承注入
+  const hasLegacy=localStorage.getItem('oier_legacy');
+  if(hasLegacy){
+    applyLegacy();
+    log(`🔮 检测到上局传承，装备和天赋已注入！`,'epic');
+  }
+  render();
+}
+
+// ===== 导航 =====
+let curTab='main';
+const TABS=[
+  {id:'main',icon:'📊',label:'总览'},{id:'train',icon:'📚',label:'训练'},
+  {id:'camp',icon:'🏕️',label:'集训'},{id:'gear',icon:'🎒',label:'装备'},
+  {id:'contest',icon:'🏆',label:'比赛'},
+  {id:'social',icon:'👥',label:'社交'},{id:'shop',icon:'🛒',label:'商店'},
+  {id:'online',icon:'🌐',label:'联机'},{id:'rank',icon:'🏅',label:'排行榜'},
+  {id:'achv',icon:'🎖️',label:'成就'}
+];
+
+function renderNav(){
+  $('nav').innerHTML=TABS.map(t=>`<button class="nav-btn ${curTab===t.id?'active':''}" onclick="tab('${t.id}')">${t.icon} ${t.label}</button>`).join('');
+}
+function tab(id){
+  curTab=id;
+  TABS.forEach(t=>$('T-'+t.id).classList.toggle('hidden',t.id!==id));
+  renderNav();renderTab(id);
+}
+
+// ===== 主渲染 =====
+function render(){
+  renderTopbar();renderTimeline();renderNav();renderTab(curTab);
+}
+function renderTopbar(){
+  $('tbar').innerHTML=`
+    <div class="chip day">📅 Day <b>${G.day}</b></div>
+    <div class="chip">⚡ AP <b>${G.ap}/${getMaxAp()}</b></div>
+    <div class="chip">💰 <b>${G.coins}</b></div>
+    <div class="chip">🎴 <b>${G.tickets||0}</b></div>
+    <div class="chip">⭐ <b>${G.fame}</b></div>
+    <div class="chip">${G.emoji} ${G.name}</div>`;
+}
+function renderTimeline(){
+  const week=Math.ceil(G.day/7),month=Math.ceil(G.day/30);
+  const rating=getRating(G.kn+G.cd+G.tk);
+  // 下一个比赛日程
+  const next=SCHEDULE.find(s=>s.day>G.day&&!G.scheduleDone.includes(s.id));
+  const nextStr=next?` · 下一场 <b style="color:var(--gold)">${CONTESTS.find(c=>c.id===next.id)?.name||''}</b> (Day ${next.day}, 还有${next.day-G.day}天)`:'';
+  $('timeline').innerHTML=`第 <b>${G.day}</b> 天 · 第${week}周 · 第${month}月 · 剩余行动力 <b>${G.ap}</b> · 综合评级 <b style="color:var(--gold)">${rating}</b>${nextStr}`;
+}
+
+// ===== 状态条组件 =====
+function bar(label,val,max,cls){
+  const pct=Math.min(100,val/max*100);
+  const color=pct>60?'var(--green)':pct>30?'var(--gold)':'var(--red)';
+  return `<div class="stat"><div class="stat-head"><span>${label}</span><b>${val.toFixed(1)}/${max}</b></div><div class="track"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+}
+
+// ===== Tab 渲染 =====
+function renderTab(id){
+  if(id==='main') renderMain();
+  else if(id==='train') renderTrain();
+  else if(id==='contest') renderContest();
+  else if(id==='social') renderSocial();
+  else if(id==='shop') renderShop();
+  else if(id==='camp') renderCamp();
+  else if(id==='gear') renderGear();
+  else if(id==='online') renderOnline();
+  else if(id==='rank') renderRank('total');
+  else if(id==='achv') renderAchv();
+}
+
+function renderMain(){
+  const h=HEROES[G.idx];
+  // 计算装备总加成
+  const gearBonus={};
+  for(let slot in G.gear){
+    const item=G.gear[slot];
+    if(item){for(let k in item.s) gearBonus[k]=(gearBonus[k]||0)+item.s[k];}
+  }
+  // 计算奖章总加成
+  const medalBonus={};
+  ACHVS.forEach(a=>{if(G.achs.includes(a.id)&&a.m){for(let k in a.m) medalBonus[k]=(medalBonus[k]||0)+a.m[k];}});
+  // 格式化加成
+  const fmtBonus=(obj)=>{
+    const names={kn:'知识',cd:'代码',tk:'思维',md:'心态',hp:'体力',en:'精力',fame:'名望',all:'全属性'};
+    return Object.entries(obj).filter(([k,v])=>v>0).map(([k,v])=>(names[k]||k)+'+'+v.toFixed(1)).join(' ');
+  };
+  const gearStr=fmtBonus(gearBonus);
+  const medalStr=fmtBonus(medalBonus);
+  // 装备槽概览
+  const equipSlots=Object.entries(G.gear).map(([slot,item])=>{
+    if(!item) return `<span class="equip-mini empty">${SLOT_NAMES[slot]}</span>`;
+    return `<span class="equip-mini" style="color:${RARITY_COLORS[item.r]};border-color:${RARITY_COLORS[item.r]}">${item.ic}${item.n}${item.curLv?' +'+item.curLv:''}</span>`;
+  }).join('');
+  $('T-main').innerHTML=`<div class="grid g2">
+    <div class="card profile-card">
+      <div class="card-title"><span>👤</span>个人属性面板</div>
+      <div class="profile-header">
+        <div class="profile-avatar" style="background:linear-gradient(135deg,${h.color},${h.color}44);">
+          <span>${G.emoji}</span>
+        </div>
+        <div class="profile-info">
+          <div class="profile-name">${G.name}</div>
+          <div class="profile-sub">${h.full}</div>
+          <div class="profile-tags">
+            <span class="tag t-gold">🌟 ${G.tal}</span>
+            <span class="tag">📅 Day ${G.day}</span>
+            <span class="tag">⚡ AP ${G.ap}/${getMaxAp()}</span>
+            <span class="tag">💰 ${G.coins}</span>
+            <span class="tag">⭐ ${G.fame}</span>
+            <span class="tag">🎫 ${G.tickets||0}</span>
+          </div>
+          <div style="font-size:10px;color:var(--sub);margin-top:4px;">${TALENTS[G.talent].desc}</div>
+        </div>
+      </div>
+      <div class="profile-radar-wrap">
+        <canvas id="radar-canvas" width="220" height="220"></canvas>
+        <div class="radar-stats">
+          <div class="radar-stat"><span class="rs-label">📖 知识</span><span class="rs-val">${G.kn.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">💻 代码</span><span class="rs-val">${G.cd.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">🧠 思维</span><span class="rs-val">${G.tk.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">❤️ 体力</span><span class="rs-val">${G.hp.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">⚡ 精力</span><span class="rs-val">${G.en.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">😊 心态</span><span class="rs-val">${G.md.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">😰 压力</span><span class="rs-val" style="color:var(--red)">${G.st.toFixed(1)}</span></div>
+          <div class="radar-stat"><span class="rs-label">⭐ 名望</span><span class="rs-val" style="color:var(--gold)">${G.fame}</span></div>
+        </div>
+      </div>
+      <div class="profile-bars">
+        ${bar('📖 知识量',G.kn,100,'kn')}
+        ${bar('💻 代码力',G.cd,100,'cd')}
+        ${bar('🧠 思维力',G.tk,100,'tk')}
+        ${bar('❤️ 体力',G.hp,getMaxHp(),'hp')}
+        ${bar('⚡ 精力',G.en,getMaxEn(),'en')}
+        ${bar('😊 心态',G.md,getMaxMd(),'md')}
+        ${bar('😰 压力',G.st,100,'st')}
+        ${bar('⭐ 名望',G.fame,500,'fm')}
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span>🎒</span>装备总览</div>
+        <div class="equip-grid">${equipSlots}</div>
+        ${gearStr?`<p style="font-size:10px;color:var(--green);margin-top:8px;">装备加成：${gearStr}</p>`:'<p style="font-size:10px;color:var(--sub);margin-top:8px;">尚未装备任何物品</p>'}
+        ${G.gearBag.length?`<p style="font-size:10px;color:var(--sub);">背包还有 ${G.gearBag.length} 件装备</p>`:''}
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span>🏅</span>异相奖章 (${G.medals||0})</div>
+        ${medalStr?`<p style="font-size:10px;color:var(--gold);">奖章加成：${medalStr}</p>`:'<p style="font-size:10px;color:var(--sub);">解锁成就可获得永久加成</p>'}
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span>📜</span>战绩统计</div>
+        <div class="stat-grid">
+          <div class="stat-item"><span class="si-label">🎯 训练次数</span><span class="si-val">${G.tc}</span></div>
+          <div class="stat-item"><span class="si-label">💻 刷题次数</span><span class="si-val">${G.cc}</span></div>
+          <div class="stat-item"><span class="si-label">🏆 比赛次数</span><span class="si-val">${G.cnc}</span></div>
+          <div class="stat-item"><span class="si-label">⚔️ 联机战绩</span><span class="si-val">${G.ow}W/${G.ol}L</span></div>
+          <div class="stat-item"><span class="si-label">🏅 奖项数</span><span class="si-val">${G.aw.length}</span></div>
+          <div class="stat-item"><span class="si-label">🎖️ 成就数</span><span class="si-val">${G.achs.length}/${ACHVS.length}</span></div>
+          <div class="stat-item"><span class="si-label">🧬 激发天赋</span><span class="si-val">${G.unlockedTalents.length}</span></div>
+          <div class="stat-item"><span class="si-label">🏕️ 集训次数</span><span class="si-val">${G.campCount||0}</span></div>
+          <div class="stat-item"><span class="si-label">🎰 抽卡次数</span><span class="si-val">${G.gachaCount||0}</span></div>
+        </div>
+      </div>
+      ${G.unlockedTalents.length?`<div class="card" style="margin-bottom:16px;"><div class="card-title"><span>🧬</span>已激发天赋 (${G.unlockedTalents.length}/${AWAKEN_TALENTS.length})</div><div style="display:flex;flex-wrap:wrap;gap:4px;">${G.unlockedTalents.map(id=>{const t=AWAKEN_TALENTS.find(a=>a.id===id);if(!t)return'';const rc=t.r==='SSR'?'talent-ssr':t.r==='SR'?'talent-sr':t.r==='R'?'talent-r':'talent-n';return `<span class="achv talent-tag ${rc}" data-tip="[${RARITY_NAMES[t.r]||t.r}] ${t.d}" style="padding:3px 8px;font-size:10px;">${t.ic}${t.n}</span>`;}).join('')}</div></div>`:''}
+      ${G.camp?`<div style="padding:8px 12px;background:rgba(108,92,231,.1);border:1px solid var(--accent);border-radius:10px;font-size:11px;text-align:center;">🏕️ 集训中 · 剩余 ${G.camp.daysLeft} 天 · 效果 x${G.camp.mult}</div>`:''}
+      <div class="btns" style="margin-top:12px;">
+        <button class="btn btn-green btn-sm" onclick="act('rest')">😴 休息 <span class="advance-hint">+0.5天</span></button>
+        <button class="btn btn-blue btn-sm" onclick="act('exercise')">🏃 锻炼 <span class="advance-hint">+0.5天</span></button>
+        <button class="btn btn-pink btn-sm" onclick="act('relax')">🎮 放松 <span class="advance-hint">+0.5天</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title"><span>📜</span>事件日志</div>
+    <div class="log-box">${G.logs.map(l=>`<div class="log ${l.t}"><b>[D${l.d}]</b> ${l.x}</div>`).join('')}</div>
+  </div>
+  ${renderGachaPanel()}`;
+  // 绘制雷达图
+  setTimeout(()=>drawRadar(),50);
+}
+
+// ===== 雷达图绘制 =====
+function drawRadar(){
+  const canvas=document.getElementById('radar-canvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width,h=canvas.height;
+  const cx=w/2,cy=h/2,r=85;
+  ctx.clearRect(0,0,w,h);
+  // 6个维度
+  const labels=['知识','代码','思维','体力','精力','心态'];
+  const vals=[G.kn/100,G.cd/100,G.tk/100,G.hp/getMaxHp(),G.en/getMaxEn(),G.md/getMaxMd()];
+  const n=6;
+  const angleOff=-Math.PI/2;
+  // 画背景网格
+  ctx.strokeStyle='rgba(255,255,255,0.08)';
+  ctx.lineWidth=1;
+  for(let ring=1;ring<=4;ring++){
+    ctx.beginPath();
+    for(let i=0;i<=n;i++){
+      const a=angleOff+(2*Math.PI*i/n);
+      const rr=r*ring/4;
+      const x=cx+rr*Math.cos(a);
+      const y=cy+rr*Math.sin(a);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  // 画轴线
+  ctx.strokeStyle='rgba(255,255,255,0.1)';
+  for(let i=0;i<n;i++){
+    const a=angleOff+(2*Math.PI*i/n);
+    ctx.beginPath();ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));
+    ctx.stroke();
+  }
+  // 画数据区域
+  ctx.beginPath();
+  for(let i=0;i<=n;i++){
+    const idx=i%n;
+    const a=angleOff+(2*Math.PI*idx/n);
+    const v=Math.min(1,vals[idx])*(r-5);
+    const x=cx+v*Math.cos(a);
+    const y=cy+v*Math.sin(a);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(108,92,231,0.25)';
+  ctx.fill();
+  ctx.strokeStyle='rgba(162,155,254,0.8)';
+  ctx.lineWidth=2;
+  ctx.stroke();
+  // 画数据点
+  ctx.fillStyle='#a29bfe';
+  for(let i=0;i<n;i++){
+    const a=angleOff+(2*Math.PI*i/n);
+    const v=Math.min(1,vals[i])*(r-5);
+    const x=cx+v*Math.cos(a);
+    const y=cy+v*Math.sin(a);
+    ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+  }
+  // 画标签
+  ctx.fillStyle='rgba(255,255,255,0.7)';
+  ctx.font='10px "Noto Sans SC",sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let i=0;i<n;i++){
+    const a=angleOff+(2*Math.PI*i/n);
+    const lr=r+16;
+    const x=cx+lr*Math.cos(a);
+    const y=cy+lr*Math.sin(a);
+    ctx.fillText(labels[i],x,y);
+  }
+}
+
+function renderTrain(){
+  if(G.camp){
+    $('T-train').innerHTML=`<div class="card" style="text-align:center;padding:30px;">
+      <div style="font-size:48px;margin-bottom:12px;">🏕️</div>
+      <h2 style="border:none;justify-content:center;color:var(--accent);">集训中 · 自动训练中</h2>
+      <p style="color:var(--sub);margin-top:8px;">剩余 <b>${G.camp.daysLeft}</b> 天 · 每天自动训练KN/CD/TK</p>
+    </div>`;
+    return;
+  }
+  const apCost=1;
+  $('T-train').innerHTML=`<div class="grid g2">
+    <div class="card">
+      <div class="card-title"><span>📚</span>算法训练 <span class="advance-hint">每次消耗1行动力，自动推进半天</span></div>
+      <p style="font-size:11px;color:var(--sub);margin-bottom:8px;">⚠️ 高属性时收益递减（>60减半，>80减至1/3）</p>
+      <div class="btns">
+        <button class="btn btn-accent btn-sm" onclick="act('train','basic')">基础语法<span class="cost-hint">-8en +kn/tk</span></button>
+        <button class="btn btn-accent btn-sm" onclick="act('train','dp')">动态规划<span class="cost-hint">-18en +kn/tk</span></button>
+        <button class="btn btn-accent btn-sm" onclick="act('train','graph')">图论<span class="cost-hint">-18en +kn/tk</span></button>
+        <button class="btn btn-accent btn-sm" onclick="act('train','ds')">数据结构<span class="cost-hint">-18en +kn/tk</span></button>
+        <button class="btn btn-accent btn-sm" onclick="act('train','math')">数论组合<span class="cost-hint">-18en +kn/tk</span></button>
+        <button class="btn btn-accent btn-sm" onclick="act('train','str')">字符串<span class="cost-hint">-18en +kn/tk</span></button>
+        <button class="btn btn-accent btn-sm" onclick="act('train','adv')">高级算法<span class="cost-hint">-28en ++kn/tk</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>💻</span>代码训练</div>
+      <div class="btns">
+        <button class="btn btn-green btn-sm" onclick="act('code','easy')">简单题<span class="cost-hint">-8en +cd</span></button>
+        <button class="btn btn-green btn-sm" onclick="act('code','mid')">中等题<span class="cost-hint">-15en +cd</span></button>
+        <button class="btn btn-green btn-sm" onclick="act('code','hard')">困难题<span class="cost-hint">-25en ++cd</span></button>
+        <button class="btn btn-green btn-sm" onclick="act('code','cf')">Codeforces<span class="cost-hint">-20en +cd/tk</span></button>
+        <button class="btn btn-green btn-sm" onclick="act('code','at')">AtCoder<span class="cost-hint">-20en +cd/tk</span></button>
+        <button class="btn btn-green btn-sm" onclick="act('code','lg')">洛谷<span class="cost-hint">-12en +cd</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🧠</span>思维训练</div>
+      <div class="btns">
+        <button class="btn btn-gold btn-sm" onclick="act('think','puzzle')">逻辑谜题<span class="cost-hint">-8en +tk</span></button>
+        <button class="btn btn-gold btn-sm" onclick="act('think','mock')">模拟赛<span class="cost-hint">-30en ++tk/cd</span></button>
+        <button class="btn btn-gold btn-sm" onclick="act('think','review')">复盘错题<span class="cost-hint">-10en +tk/kn</span></button>
+        <button class="btn btn-gold btn-sm" onclick="act('think','edit')">看题解<span class="cost-hint">-6en +kn</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>📊</span>能力雷达</div>
+      <div id="radar" style="text-align:center;"></div>
+      <div id="radar-info" style="font-size:11px;color:var(--sub);margin-top:8px;text-align:center;"></div>
+    </div>
+  </div>`;
+  renderRadar();
+}
+
+function renderContest(){
+  // 如果集训中，显示集训状态
+  if(G.camp){
+    $('T-contest').innerHTML=`<div class="card" style="text-align:center;padding:30px;">
+      <div style="font-size:48px;margin-bottom:12px;">${CAMPS.find(c=>c.id===G.camp.id)?.n.split(' ')[0]||'🏕️'}</div>
+      <h2 style="border:none;justify-content:center;color:var(--gold);">集训中 · 无法参赛</h2>
+      <p style="color:var(--sub);margin-top:8px;">集训剩余 <b style="color:var(--accent)">${G.camp.daysLeft}</b> / ${G.camp.daysTotal} 天</p>
+      <p style="color:var(--sub);font-size:12px;margin-top:4px;">集训结束后自动解锁比赛</p>
+    </div>`;
+    return;
+  }
+  // 日程面板
+  const upcoming=SCHEDULE.filter(s=>s.day>G.day&&!G.scheduleDone.includes(s.id)).map(s=>{
+    const c=CONTESTS.find(x=>x.id===s.id);
+    const daysLeft=s.day-G.day;
+    return `<div class="schedule-banner"><div class="icon">📅</div><div class="info"><b>${c?c.name:s.id}</b> · Day ${s.day}（还有 <b>${daysLeft}</b> 天自动参赛）</div></div>`;
+  });
+  const done=G.scheduleDone.map(id=>{
+    const c=CONTESTS.find(x=>x.id===id);
+    const award=G.aw.find(a=>a.includes(c?.name));
+    return `<div class="row" style="opacity:.6;"><div style="flex:1;">✅ ${c?.name||id}</div><div style="font-size:11px;color:var(--sub);">${award||'已参赛'}</div></div>`;
+  });
+  $('T-contest').innerHTML=`<div class="grid g2">
+    <div class="card">
+      <div class="card-title"><span>📅</span>比赛日程 <span class="advance-hint">到时间自动参赛</span></div>
+      <p style="font-size:11px;color:var(--sub);margin-bottom:10px;">⚠️ 官方赛事会自动举行，请提前准备！你也可以手动参加额外比赛。</p>
+      ${upcoming.join('')||'<p style="color:var(--sub);font-size:12px;">所有官方赛事已完成</p>'}
+      ${done.join('')}
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+        <div class="card-title"><span>🎯</span>手动参赛 <span class="advance-hint">消耗2行动力</span></div>
+        ${CONTESTS.filter(c=>!SCHEDULE.find(s=>s.id===c.id)).map(c=>{
+          const ok=(!c.req.kn||G.kn>=c.req.kn)&&(!c.req.cd||G.cd>=c.req.cd)&&(!c.req.tk||G.tk>=c.req.tk);
+          const cd=G.ccd>0;const can=ok&&!cd&&G.ap>=2;
+          return `<div class="row">
+            <div style="flex:1;"><span class="tag ${c.lv.includes('NOI')?'t-gold':c.lv.includes('CSP')?'t-green':''}" style="margin-right:6px;">${c.lv}</span>
+            <b style="font-size:13px;">${c.name}</b>
+            <div style="font-size:10px;color:var(--sub);margin-top:2px;">难度${c.diff} · ${c.rw.coins}💰 ${c.rw.fame}⭐</div></div>
+            <button class="btn ${can?'btn-green':'btn-dark'} btn-sm" ${can?'':'disabled'} onclick="act('contest','${c.id}')">${cd?`冷却${G.ccd}天`:'参赛'}</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🏅</span>获奖记录</div>
+      <div class="log-box">${G.aw.length?G.aw.map(a=>`<div class="log good">${a}</div>`).join(''):'<p style="color:var(--sub);font-size:12px;">暂无获奖记录</p>'}</div>
+    </div>
+  </div>`;
+}
+
+function renderSocial(){
+  $('T-social').innerHTML=`<div class="grid g2">
+    <div class="card">
+      <div class="card-title"><span>👥</span>好友列表 (${G.fr.length}/${NPC.length})</div>
+      ${G.fr.map(f=>`<div class="row"><div style="font-size:22px;">${f.e}</div><div class="name"><b>${f.n}</b><div style="font-size:10px;color:var(--sub);">${f.tr}</div></div></div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><span>💬</span>社交活动 <span class="advance-hint">消耗1行动力</span></div>
+      <div class="btns">
+        <button class="btn btn-pink btn-sm" onclick="act('social','chat')">闲聊<span class="cost-hint">-4en +md -st</span></button>
+        <button class="btn btn-pink btn-sm" onclick="act('social','discuss')">讨论题目<span class="cost-hint">-8en +kn/tk</span></button>
+        <button class="btn btn-pink btn-sm" onclick="act('social','team')">组队训练<span class="cost-hint">-16en +cd/kn</span></button>
+        <button class="btn btn-pink btn-sm" onclick="act('social','mentor')">请教大佬<span class="cost-hint">-12en +kn/tk</span></button>
+        <button class="btn btn-pink btn-sm" onclick="act('social','teach')">教新手<span class="cost-hint">-10en +fame</span></button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderShop(){
+  const disc=(TALENTS[G.talent].discount||1)*getShopDiscount();
+  $('T-shop').innerHTML=`<div class="card">
+    <div class="card-title"><span>🛒</span>商店 <span style="color:var(--gold);margin-left:auto;">💰 ${G.coins}</span></div>
+    ${SHOP.map(s=>{
+      const bought=G.bought.includes(s.id);
+      const price=Math.round(s.p*disc);
+      const can=G.coins>=price&&(!s.once||!bought);
+      return `<div class="row">
+        <div style="flex:1;"><b style="font-size:13px;">${s.n}</b><div style="font-size:10px;color:var(--sub);">${s.d}</div></div>
+        <span style="color:var(--gold);font-weight:700;margin-right:10px;">${price}💰</span>
+        <button class="btn ${can?'btn-green':'btn-dark'} btn-sm" ${can?'':'disabled'} onclick="act('buy','${s.id}')">${bought&&s.once?'已购':'购买'}</button>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderOnline(){
+  const list=[...AI].sort(()=>Math.random()-.5).slice(0,10);
+  $('T-online').innerHTML=`<div class="grid g2">
+    <div class="card">
+      <div class="card-title"><span>🌐</span>联机大厅</div>
+      <p style="font-size:11px;color:var(--sub);margin-bottom:10px;">消耗1行动力进行对战</p>
+      <div class="btns" style="margin-bottom:12px;">
+        <button class="btn btn-red btn-sm" onclick="act('battle')">⚔️ 快速匹配</button>
+      </div>
+      ${list.map(o=>{
+        const on=Math.random()>.15;
+        return `<div class="row"><div class="dot ${on?'':'off'}"></div><div style="font-size:18px;margin-left:6px;">${o.e}</div><div class="name"><b>${o.n}</b><div style="font-size:10px;color:var(--sub);">实力:${o.s}</div></div>
+        <button class="btn btn-red btn-sm" ${on&&G.ap>=1?'':'disabled'} onclick="act('battle','${o.n}',${o.s})">挑战</button></div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><span>⚔️</span>对战记录</div>
+      <div class="log-box">${G.blog.length?G.blog.map(l=>`<div class="log ${l.t}">${l.x}</div>`).join(''):'<p style="color:var(--sub);font-size:12px;">暂无记录</p>'}</div>
+    </div>
+  </div>`;
+}
+
+function renderRank(type){
+  const types=[{k:'total',l:'总分'},{k:'contest',l:'比赛'},{k:'code',l:'刷题'},{k:'fame',l:'名望'}];
+  let list=genRank(type);
+  const myScore=rankScore(type);
+  list.push({n:`⭐ ${G.name} (你)`,s:myScore,me:1});
+  list.sort((a,b)=>b.s-a.s);
+  $('T-rank').innerHTML=`<div class="card">
+    <div class="card-title"><span>🏅</span>排行榜</div>
+    <div class="btns" style="margin-bottom:12px;">
+      ${types.map(t=>`<button class="btn ${type===t.k?'btn-accent':'btn-dark'} btn-sm" onclick="renderRank('${t.k}')">${t.l}</button>`).join('')}
+    </div>
+    ${list.map((r,i)=>`<div class="row ${r.me?'me':''}">
+      <div class="rank ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div>
+      <div class="name">${r.n}</div>
+      <div class="score">${r.s}</div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderAchv(){
+  // 计算奖章总加成
+  const totalMedalBonus={};
+  ACHVS.forEach(a=>{
+    if(G.achs.includes(a.id)&&a.m){
+      for(let k in a.m) totalMedalBonus[k]=(totalMedalBonus[k]||0)+a.m[k];
+    }
+  });
+  const medalStr=Object.entries(totalMedalBonus).map(([k,v])=>{
+    const names={kn:'知识',cd:'代码',tk:'思维',md:'心态',hp:'体力',fame:'名望'};
+    return (names[k]||k)+'+'+v.toFixed(1);
+  }).join(' · ');
+  $('T-achv').innerHTML=`<div class="card">
+    <div class="card-title"><span>🎖️</span>成就 (${G.achs.length}/${ACHVS.length}) · 🏅 异相奖章 ${G.medals||0}</div>
+    ${medalStr?'<p style="font-size:11px;color:var(--gold);margin-bottom:10px;">🏅 奖章总加成：'+medalStr+'</p>':''}
+    ${ACHVS.map(a=>{
+      const u=G.achs.includes(a.id);
+      const mStr=a.m?Object.entries(a.m).map(([k,v])=>{const nm={kn:'KN',cd:'CD',tk:'TK',md:'MD',hp:'HP',fame:'FM'};return (nm[k]||k)+'+'+v;}).join(' '):'';
+      return `<span class="achv ${u?'u':''}">${a.i} ${a.n} <span style="font-size:9px;color:var(--sub);margin-left:4px;">(${a.d})${mStr?' · '+mStr:''}</span></span>`;
+    }).join('')}
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title"><span>🧬</span>已激发天赋 (${G.unlockedTalents.length}/${AWAKEN_TALENTS.length})</div>
+    ${G.unlockedTalents.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;">${AWAKEN_TALENTS.filter(a=>G.unlockedTalents.includes(a.id)).map(a=>{
+      const rc=a.r==='SSR'?'talent-ssr':a.r==='SR'?'talent-sr':a.r==='R'?'talent-r':'talent-n';
+      return `<span class="achv talent-tag ${rc}" data-tip="[${RARITY_NAMES[a.r]||a.r}] ${a.d}">${a.ic} ${a.n}</span>`;
+    }).join('')}</div>`:'<p style="color:var(--sub);font-size:12px;">尚未激发任何天赋，参加集训或大量训练可激发</p>'}
+  </div>`;
+}
+
+// ===== 雷达 =====
+function renderRadar(){
+  const el=$('radar');if(!el)return;
+  const sk=[{l:'知识',v:G.kn},{l:'代码',v:G.cd},{l:'思维',v:G.tk},{l:'体力',v:G.hp},{l:'心态',v:G.md},{l:'精力',v:G.en}];
+  const cx=110,cy=110,r=85;
+  const pts=sk.map((s,i)=>{const a=Math.PI*2*i/sk.length-Math.PI/2;const rr=r*s.v/100;return[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];});
+  const grids=[.25,.5,.75,1].map(sc=>{const p=sk.map((_,i)=>{const a=Math.PI*2*i/sk.length-Math.PI/2;return`${cx+r*sc*Math.cos(a)},${cy+r*sc*Math.sin(a)}`;});return`<polygon points="${p.join(' ')}" fill="none" stroke="rgba(255,255,255,.06)"/>`;}).join('');
+  const lbs=sk.map((s,i)=>{const a=Math.PI*2*i/sk.length-Math.PI/2;return`<text x="${cx+(r+16)*Math.cos(a)}" y="${cy+(r+16)*Math.sin(a)}" fill="#718096" font-size="10" text-anchor="middle" dominant-baseline="middle">${s.l} ${s.v.toFixed(0)}</text>`;}).join('');
+  el.innerHTML=`<svg width="220" height="220" viewBox="0 0 220 220">${grids}<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="rgba(108,92,231,.25)" stroke="#6c5ce7" stroke-width="2"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fd79a8"/>`).join('')}${lbs}</svg>`;
+  const total=G.kn+G.cd+G.tk;
+  $('radar-info').innerHTML=`综合能力 <b style="color:var(--accent)">${total.toFixed(1)}/300</b> · 评级 <b style="color:var(--gold)">${getRating(total)}</b>`;
+}
+function getRating(t){if(t>=270)return '传奇 🏆';if(t>=240)return '大师 🌟';if(t>=200)return '钻石 💎';if(t>=160)return '铂金 🥇';if(t>=120)return '黄金 🥈';if(t>=80)return '白银 🥉';if(t>=40)return '青铜';return '入门';}
+
+// ===== 排行辅助 =====
+function rankScore(type){
+  if(type==='total')return Math.round(G.kn+G.cd+G.tk+G.fame/5);
+  if(type==='contest')return G.aw.length*8+G.cnc*2;
+  if(type==='code')return G.cc;
+  return G.fame;
+}
+function genRank(type){
+  const ns=['tourist','jiangly','Petr','ecnerwala','Um_nik','Benq','neal','dXqwq','orz大佬','AK_IOI','暴力王','骗分侠','CF红名','ARC橙','省队第一','校内传奇','金牌教练','算法之神','DP大师','图论专家'];
+  return ns.map(n=>{let s;if(type==='total')s=rand(60,300);else if(type==='contest')s=rand(3,100);else if(type==='code')s=rand(15,180);else s=rand(8,120);return{n,s};});
+}
+
+// ===== 日志 =====
+function log(x,t=''){G.logs.unshift({x,t,d:G.day});if(G.logs.length>100)G.logs.pop();}
+
+// ===== 核心：递减收益 =====
+function dimGain(current,gain){
+  // 全知全能天赋可提高递减阀值
+  const base=getDimThreshold();
+  const t2=base+20, t3=base+30;
+  if(current>=t3) return gain*0.2;
+  if(current>=t2) return gain*0.33;
+  if(current>=base) return gain*0.5;
+  return gain;
+}
+
+// ===== 核心：行动 + 自动推进 =====
+function act(type,param,param2){
+  const t=TALENTS[G.talent];
+  const enMult=(t.enMult||1)*(1+getAwakenBonus('enMult')); // 天赋精力消耗修正
+  if(G.camp && type!=='rest' && type!=='exercise' && type!=='relax'){return toast('集训期间无法手动操作！','bad');}
+
+  if(type==='rest'){
+    if(G.ap<1)return toast('行动力不足！需要1点','bad');
+    G.ap--;
+    G.en=clamp(G.en+22,0,getMaxEn());G.hp=clamp(G.hp+10,0,getMaxHp());G.st=clamp(G.st-8);G.md=clamp(G.md+3,0,getMaxMd());
+    log('😴 休息半天，精力体力恢复','good');
+    toast('😴 休息恢复了一些状态','');
+  }
+  else if(type==='exercise'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    G.ap--;
+    G.hp=clamp(G.hp+14,0,getMaxHp());G.en=clamp(G.en-6,0,getMaxEn());G.st=clamp(G.st-6);G.md=clamp(G.md+3,0,getMaxMd());
+    log('🏃 锻炼身体，释放压力','good');
+  }
+  else if(type==='relax'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    G.ap--;
+    G.md=clamp(G.md+10,0,getMaxMd());G.st=clamp(G.st-10);G.en=clamp(G.en-3,0,getMaxEn());
+    log('🎮 放松娱乐，心情好转','good');
+  }
+  else if(type==='train'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    const costs={basic:8,dp:18,graph:18,ds:18,math:18,str:18,adv:28};
+    const cost=Math.round(costs[param]*enMult);
+    if(G.en<cost)return toast(`精力不足！需要${cost}点`,'bad');
+    G.ap--;G.en-=cost;
+    const mult=t.tr||{};
+    let m=mult.all||1;if(mult[param])m*=mult[param];if(mult.kn)m*=mult.kn;
+    m*=getAwakenMult('trainAll')*getGearTalentMult();
+    // 涅槃重生天赋：压力越高训练效果越强
+    const stressBonus=1+getAwakenBonus('stressBonus')*(G.st/100);
+    m*=stressBonus;
+    let kGain=(param==='basic'?rand(1,3):param==='adv'?rand(2,4):rand(1,3))*m*getAwakenMult('trainKn');
+    let tGain=(param==='basic'?rand(0,1):param==='adv'?rand(1,3):rand(0,2))*m*getAwakenMult('trainTk');
+    // 灵光一现天赋：双倍收益
+    if(Math.random()<getAwakenBonus('doubleChance')){kGain*=2;tGain*=2;log('⚡ 灵光一现！双倍收益！','epic');}
+    kGain=dimGain(G.kn,kGain);tGain=dimGain(G.tk,tGain);
+    // 训练狂天赋：训练次数为偶数时额外+1属性
+    const trainExtra=(G.tc%2===0)?getAwakenBonus('trainBonus'):0;
+    G.kn=clamp(G.kn+kGain+getGearBonus('kn')+getMedalBonus('kn')+trainExtra);G.tk=clamp(G.tk+tGain+getGearBonus('tk')+getMedalBonus('tk')+trainExtra);
+    G.tc++;G.st=clamp(G.st+1.5*(1+getAwakenBonus('stressMult')));G.md=clamp(G.md-rand(0,2),0,getMaxMd());
+    if(param==='adv')G.cd=clamp(G.cd+dimGain(G.cd,rand(0,1)));
+    log(`📚 ${param.toUpperCase()}训练：KN+${kGain.toFixed(1)} TK+${tGain.toFixed(1)}`,'good');
+    // 训练有5%概率获得额外金币
+    if(Math.random()<0.05){G.coins+=rand(3,8);log('💰 训练奖金！','good');}
+    // 1%概率获得装备（装备猎人天赋提高概率）
+    const equipDropRate=0.01*getAwakenMult('equipDropMult');
+    if(Math.random()<equipDropRate){const tiers=['N','R','SR','SSR'];dropGear(pick(tiers));log('🎒 训练中发现了装备！','epic');}
+  }
+  else if(type==='code'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    const costs={easy:8,mid:15,hard:25,cf:20,at:20,lg:12};
+    const cost=Math.round(costs[param]*enMult);
+    if(G.en<cost)return toast(`精力不足！需要${cost}点`,'bad');
+    G.ap--;G.en-=cost;
+    let m=(t.tr||{}).all||1;if((t.tr||{}).cd)m*=(t.tr||{}).cd;
+    m*=getAwakenMult('trainAll')*getAwakenMult('trainCd')*getGearTalentMult();
+    const stressBonus=1+getAwakenBonus('stressBonus')*(G.st/100);
+    m*=stressBonus;
+    let cGain=(param==='hard'?rand(2,4):param==='cf'||param==='at'?rand(1,4):rand(1,3))*m;
+    if(Math.random()<getAwakenBonus('doubleChance')){cGain*=2;log('⚡ 灵光一现！双倍收益！','epic');}
+    cGain=dimGain(G.cd,cGain);
+    const trainExtra=(G.tc%2===0)?getAwakenBonus('trainBonus'):0;
+    G.cd=clamp(G.cd+cGain+getGearBonus('cd')+getMedalBonus('cd')+trainExtra);G.tk=clamp(G.tk+dimGain(G.tk,rand(0,1))+getGearBonus('tk')+getMedalBonus('tk'));G.kn=clamp(G.kn+dimGain(G.kn,rand(0,1))+getGearBonus('kn')+getMedalBonus('kn'));
+    G.cc++;G.tc++;G.st=clamp(G.st+1*(1+getAwakenBonus('stressMult')));
+    if(param==='cf')G.cfc++;
+    log(`💻 刷题[${param}]：CD+${cGain.toFixed(1)}`,'good');
+    if(Math.random()<0.05){G.coins+=rand(2,6);log('💰 刷题奖金！','good');}
+    const equipDropRate=0.01*getAwakenMult('equipDropMult');
+    if(Math.random()<equipDropRate){const tiers=['N','R','SR','SSR'];dropGear(pick(tiers));log('🎒 刷题中发现了装备！','epic');}
+  }
+  else if(type==='think'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    const costs={puzzle:8,mock:30,review:10,edit:6};
+    const cost=Math.round(costs[param]*enMult);
+    if(G.en<cost)return toast(`精力不足！需要${cost}点`,'bad');
+    G.ap--;G.en-=cost;
+    let tGain=rand(1,3),kGain=rand(0,2);
+    if(param==='mock'){tGain=rand(2,5);kGain=rand(1,3);G.cd=clamp(G.cd+dimGain(G.cd,rand(1,2)));}
+    if(param==='edit'){kGain=rand(2,4);tGain=rand(1,2);}
+    const stressBonus=1+getAwakenBonus('stressBonus')*(G.st/100);
+    tGain=dimGain(G.tk,tGain*getAwakenMult('trainTk')*getAwakenMult('trainAll')*stressBonus);kGain=dimGain(G.kn,kGain*getAwakenMult('trainKn')*getAwakenMult('trainAll')*stressBonus);
+    G.tk=clamp(G.tk+tGain);G.kn=clamp(G.kn+kGain);G.tc++;
+    log(`🧠 ${param}：TK+${tGain.toFixed(1)} KN+${kGain.toFixed(1)}`,'good');
+    if(Math.random()<0.05){G.coins+=rand(2,6);log('💰 思考奖金！','good');}
+  }
+  else if(type==='contest'){
+    if(G.ap<2)return toast('比赛需要2行动力（一整天）！','bad');
+    const c=CONTESTS.find(x=>x.id===param);if(!c)return;
+    G.ap-=2;G.cnc++;G.ccd=5;
+    startContestMonitor(c, false);
+  }
+  else if(type==='social'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    const costs={chat:4,discuss:8,team:16,mentor:12,teach:10};
+    if(G.en<costs[param])return toast('精力不足！','bad');
+    G.ap--;G.en-=costs[param];
+    const sm=getAwakenMult('socialMult'); // 人格魅力/社交效果加成
+    if(param==='chat'){G.md=clamp(G.md+Math.round(7*sm),0,getMaxMd());G.st=clamp(G.st-Math.round(4*sm));log('💬 闲聊，心情愉悦','good');}
+    if(param==='discuss'){G.kn=clamp(G.kn+dimGain(G.kn,rand(1,2)*sm));G.tk=clamp(G.tk+dimGain(G.tk,rand(0,2)*sm));log('🗣️ 讨论题目，有所收获','good');}
+    if(param==='team'){G.cd=clamp(G.cd+dimGain(G.cd,rand(1,2)*sm));G.kn=clamp(G.kn+dimGain(G.kn,rand(0,2)*sm));log('👥 组队训练','good');}
+    if(param==='mentor'){G.kn=clamp(G.kn+dimGain(G.kn,rand(2,4)*sm));G.tk=clamp(G.tk+dimGain(G.tk,rand(1,3)*sm));log('🧑‍🏫 请教大佬','good');}
+    if(param==='teach'){const fameGain=Math.round(rand(2,4)*getAwakenMult('fameMult'));G.fame+=fameGain;G.tk=clamp(G.tk+dimGain(G.tk,rand(0,1)));log('📢 教新手做题','good');}
+    if(Math.random()<.12&&G.fr.length<NPC.length){const nf=NPC.find(f=>!G.fr.find(x=>x.n===f.n));if(nf){G.fr.push(nf);log(`🤝 结识新朋友：${nf.n}(${nf.tr})`,'epic');toast(`新朋友：${nf.n}！`,'good');}}
+  }
+  else if(type==='buy'){
+    const item=SHOP.find(i=>i.id===param);if(!item)return;
+    const disc=(TALENTS[G.talent].discount||1)*getShopDiscount();
+    const price=Math.round(item.p*disc);
+    if(G.coins<price)return toast('金币不足！','bad');
+    G.coins-=price;
+    for(let k in item.e){if(G[k]!==undefined)G[k]=clamp(G[k]+item.e[k],0,k==='hp'?getMaxHp():k==='en'?getMaxEn():k==='md'?getMaxMd():100);}
+    if(item.once)G.bought.push(item.id);
+    log(`🛒 购买 ${item.n}`,'good');toast(`购买成功：${item.n}`,'good');
+    // 购买不消耗行动力
+    render();return;
+  }
+  else if(type==='battle'){
+    if(G.ap<1)return toast('行动力不足！','bad');
+    G.ap--;
+    let opp;
+    if(param2){opp={n:param,s:param2};}
+    else{opp=pick(AI);}
+    const battleBonusMult=1+getAwakenBonus('battleBonus');
+    const myP=(G.kn*.4+G.cd*.3+G.tk*.3)*(G.md/100)*(1-G.st/180)*battleBonusMult+rand(-12,12);
+    const opP=opp.s+rand(-15,15);
+    const win=myP>=opP;
+    if(win){G.ow++;G.coins+=rand(8,20);const fameGain=Math.round(rand(1,3)*getAwakenMult('fameMult'));G.fame+=fameGain;G.md=clamp(G.md+5,0,getMaxMd());
+      log(`⚔️ vs ${opp.n}：胜利 (${myP.toFixed(0)} vs ${opP.toFixed(0)})`,'good');
+      G.blog.unshift({x:`✅ vs ${opp.n} 胜利 [${myP.toFixed(0)} vs ${opP.toFixed(0)}]`,t:'good'});
+      toast(`⚔️ 战胜 ${opp.n}！`,'good');
+      if(Math.random()<.1) earnTicket(1);
+    }else{G.ol++;G.md=clamp(G.md-4,0,getMaxMd());G.st=clamp(G.st+2);
+      // 百折不挠天赋：失败后恢复
+      const failRec=getAwakenBonus('failRecover');
+      if(failRec){G.md=clamp(G.md+Math.round(4*failRec),0,getMaxMd());G.st=clamp(G.st-Math.round(2*failRec));}
+      log(`⚔️ vs ${opp.n}：失败 (${myP.toFixed(0)} vs ${opP.toFixed(0)})`,'bad');
+      G.blog.unshift({x:`❌ vs ${opp.n} 失败 [${myP.toFixed(0)} vs ${opP.toFixed(0)}]`,t:'bad'});
+    }
+  }
+
+  // 自动推进：如果行动力耗尽，自动进入下一天
+  if(G.ap<=0) advanceDay();
+  checkAchv();render();
+}
+
+// ===== 装备系统 =====
+function getGearBonus(stat){
+  let v=0;
+  for(let slot in G.gear){
+    const item=G.gear[slot];
+    if(item&&item.s[stat]) v+=item.s[stat];
+    if(item&&item.s.all) v+=item.s.all;
+  }
+  return v;
+}
+// 获取装备天赋加成倍率
+function getGearTalentMult(){
+  let m=1;
+  for(let slot in G.gear){
+    const item=G.gear[slot];
+    if(item&&item.talent&&item.talent.trainAll) m*=item.talent.trainAll;
+  }
+  return m;
+}
+function equipItem(bagIdx){
+  const item=G.gearBag[bagIdx];if(!item)return;
+  const slot=item.slot;
+  // 如果槽位已有装备，放回背包
+  if(G.gear[slot]) G.gearBag.push(G.gear[slot]);
+  G.gear[slot]=item;
+  G.gearBag.splice(bagIdx,1);
+  log(`🎒 装备了 ${item.ic}${item.n}`,'good');
+  toast(`装备：${item.ic}${item.n}`,'good');
+  render();
+}
+function unequipItem(slot){
+  if(!G.gear[slot])return;
+  G.gearBag.push(G.gear[slot]);
+  log(`🎒 卸下了 ${G.gear[slot].ic}${G.gear[slot].n}`,'');
+  G.gear[slot]=null;
+  render();
+}
+function upgradeGear(slot){
+  const item=G.gear[slot];if(!item)return;
+  if(!item.curLv) item.curLv=0;
+  if(item.curLv>=item.lv) return toast('已达最高等级！','bad');
+  const tierCost={N:1,R:2,SR:4,SSR:8,UR:16,MY:32,UL:64,SP:128,ET:256};
+  const cost=(item.curLv+1)*20*(tierCost[item.r]||1);
+  if(G.coins<cost) return toast(`金币不足！需要${cost}`,'bad');
+  G.coins-=cost;
+  const chance=RARITY_UPGRADE_CHANCE[item.r]||.5;
+  if(Math.random()<chance){
+    item.curLv++;
+    for(let k in item.s) item.s[k]=Math.round(item.s[k]*1.1*10)/10;
+    log(`⬆️ ${item.ic}${item.n} 升级到 Lv.${item.curLv}！`,'epic');
+    toast(`⬆️ 升级成功！${item.n} Lv.${item.curLv}`,'epic');
+  } else {
+    if(item.curLv>0){
+      item.curLv--;
+      for(let k in item.s) item.s[k]=Math.round(item.s[k]/1.1*10)/10;
+      log(`❌ ${item.n} 升级失败，降回 Lv.${item.curLv}`,'bad');
+      toast(`升级失败！${item.n} 降级了`,'bad');
+    } else {
+      log(`❌ ${item.n} 升级失败`,'bad');
+      toast('升级失败！','bad');
+    }
+  }
+  render();
+}
+// ===== 合成系统 =====
+// 3件相同等级的装备 → 尝试合成为下一等级
+function synthGear(tier){
+  const nextIdx=RARITY_ORDER.indexOf(tier)+1;
+  if(nextIdx>=RARITY_ORDER.length) return toast('已是最高等级，无法合成！','bad');
+  const nextTier=RARITY_ORDER[nextIdx];
+  // 从背包中找3件同等级装备
+  const candidates=G.gearBag.filter(e=>e.r===tier);
+  if(candidates.length<3) return toast(`需要3件${RARITY_NAMES[tier]}装备才能合成！当前${candidates.length}件`,'bad');
+  const chance=SYNTH_CHANCE[tier];
+  if(chance===undefined) return toast('该等级不支持合成！','bad');
+  // 消耗3件
+  let consumed=0;
+  for(let i=G.gearBag.length-1;i>=0&&consumed<3;i--){
+    if(G.gearBag[i].r===tier){G.gearBag.splice(i,1);consumed++;}
+  }
+  G.coins=Math.max(0,G.coins-100); // 合成费100金币
+  // 判定成功
+  if(Math.random()<chance){
+    const pool=EQUIPMENT.filter(e=>e.r===nextTier);
+    if(pool.length){
+      const item=JSON.parse(JSON.stringify(pick(pool)));
+      item.curLv=0;
+      G.gearBag.push(item);
+      log(`🔮 合成成功！获得 ${item.ic}${item.n}(${RARITY_NAMES[nextTier]})`,'epic');
+      toast(`🔮 合成成功！${RARITY_NAMES[nextTier]}装备！`,'epic');
+    }
+  } else {
+    log(`💥 合成失败！3件${RARITY_NAMES[tier]}装备已消耗`,'bad');
+    toast(`💥 合成失败！(成功率${(chance*100).toFixed(1)}%)`,'bad');
+  }
+  render();
+  tab('gear');
+}
+function dropGear(rarity){
+  // 随机获得一件指定稀有度的装备
+  const pool=EQUIPMENT.filter(e=>e.r===rarity);
+  if(!pool.length) return null;
+  const item=JSON.parse(JSON.stringify(pick(pool)));
+  item.curLv=0;
+  G.gearBag.push(item);
+  log(`🎁 获得装备：${item.ic}${item.n}(${RARITY_NAMES[item.r]})`,'epic');
+  toast(`🎁 获得：${item.ic}${item.n}`,'epic');
+  return item;
+}
+function renderGearSlot(slot){
+  const item=G.gear[slot];
+  if(!item) return `<div class="gear-slot"><div class="slot-label">${SLOT_NAMES[slot]}</div><div style="font-size:20px;opacity:.3;">+</div></div>`;
+  const tierCost={N:1,R:2,SR:4,SSR:8,UR:16,MY:32,UL:64,SP:128,ET:256};
+  const cost=(item.curLv+1)*20*(tierCost[item.r]||1);
+  const canUp=(item.curLv||0)<item.lv;
+  const upBtn=canUp?`<button class="btn btn-gold btn-sm" style="margin-top:4px;font-size:9px;" onclick="event.stopPropagation();upgradeGear('${slot}')">⬆️升级 (${cost}💰)</button>`:'<div style="font-size:9px;color:var(--gold);margin-top:2px;">MAX</div>';
+  const talStr=item.talent?`<div style="font-size:8px;color:var(--pink);margin-top:2px;">🌟训练+${((item.talent.trainAll-1)*100).toFixed(0)}%</div>`:'';
+  return `<div class="gear-slot filled" onclick="unequipItem('${slot}')">
+    <div class="slot-label">${SLOT_NAMES[slot]}</div>
+    <div class="slot-item" style="color:${RARITY_COLORS[item.r]}">${item.ic} ${item.n}</div>
+    <div class="slot-stats">${item.desc}${item.curLv?' Lv.'+item.curLv:''}</div>${talStr}${upBtn}</div>`;
+}
+function renderGear(){
+  const totalBonus={};
+  let totalTalMult=1;
+  for(let slot in G.gear){
+    const item=G.gear[slot];
+    if(item){
+      for(let k in item.s) totalBonus[k]=(totalBonus[k]||0)+item.s[k];
+      if(item.talent&&item.talent.trainAll) totalTalMult*=item.talent.trainAll;
+    }
+  }
+  const bonusStr=Object.entries(totalBonus).map(([k,v])=>{
+    const names={kn:'知识',cd:'代码',tk:'思维',md:'心态',hp:'体力',en:'精力',all:'全属性'};
+    return (names[k]||k)+'+'+v.toFixed(1);
+  }).join(' · ');
+  const talStr=totalTalMult>1?`<p style="font-size:10px;color:var(--pink);margin-bottom:8px;">🌟 传奇装备天赋：训练效果 x${totalTalMult.toFixed(2)}</p>`:'';
+  const slots=Object.keys(SLOT_NAMES).map(s=>renderGearSlot(s)).join('');
+  // 背包按等级分组
+  const bag=G.gearBag.length?G.gearBag.map((item,i)=>{
+    return `<div class="gear-bag-item" onclick="equipItem(${i})">
+      <div class="g-icon">${item.ic}</div>
+      <div class="g-info"><div class="g-name" style="color:${RARITY_COLORS[item.r]}">${item.n}</div>
+        <div class="g-desc">${item.desc} · ${SLOT_NAMES[item.slot]}</div>
+        ${item.talent?'<div style="font-size:9px;color:var(--pink);">🌟训练+'+((item.talent.trainAll-1)*100).toFixed(0)+'%</div>':''}</div>
+      <span class="g-rarity" style="color:${RARITY_COLORS[item.r]};border:1px solid ${RARITY_COLORS[item.r]}">${RARITY_NAMES[item.r]}</span>
+    </div>`;
+  }).join(''):'<p style="color:var(--sub);font-size:12px;">背包为空，参加比赛或训练可获得装备</p>';
+  // 合成面板
+  const synthRows=RARITY_ORDER.filter((t,i)=>i>=3&&i<RARITY_ORDER.length-1).map(tier=>{
+    const nextTier=RARITY_ORDER[RARITY_ORDER.indexOf(tier)+1];
+    const count=G.gearBag.filter(e=>e.r===tier).length;
+    const chance=SYNTH_CHANCE[tier];
+    const canSynth=count>=3;
+    return `<div class="synth-row ${canSynth?'can':''}">
+      <span style="color:${RARITY_COLORS[tier]}">${RARITY_NAMES[tier]}</span>
+      <span class="synth-count">${count}/3件</span>
+      <span class="synth-arrow">→</span>
+      <span style="color:${RARITY_COLORS[nextTier]}">${RARITY_NAMES[nextTier]}</span>
+      <span class="synth-rate">(${(chance*100).toFixed(1)}%)</span>
+      <button class="btn btn-sm ${canSynth?'btn-pink':'btn-dark'}" ${canSynth?'':'disabled'} onclick="synthGear('${tier}')">🔮合成</button>
+    </div>`;
+  }).join('');
+  $('T-gear').innerHTML=`<div class="grid g2">
+    <div class="card">
+      <div class="card-title"><span>🎒</span>装备栏</div>
+      ${bonusStr?'<p style="font-size:11px;color:var(--green);margin-bottom:10px;">装备总加成：'+bonusStr+'</p>':'<p style="font-size:11px;color:var(--sub);margin-bottom:10px;">尚未装备任何物品</p>'}
+      ${talStr}
+      <div class="grid g3" style="grid-template-columns:repeat(3,1fr);gap:8px;">${slots}</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🎒</span>背包 (${G.gearBag.length})</div>${bag}
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title"><span>🔮</span>装备合成 <span style="font-size:10px;color:var(--sub);margin-left:8px;">3件同等级 → 1件高等级（传奇及以上仅可合成获得）</span></div>
+    ${synthRows}
+  </div>`;
+}
+
+// ===== 突发事件系统 =====
+const RANDOM_EVENTS=[
+  // 好事件
+  {id:'e1',t:'good',icon:'🎁',title:'神秘包裹',desc:'你收到了一个神秘包裹，里面是高级外设！',eff:s=>{dropGear(Math.random()<.3?'SR':'R');}},
+  {id:'e2',t:'good',icon:'💰',title:'奖学金',desc:'学校发放了竞赛奖学金！',eff:s=>{s.coins+=rand(30,80);return'金币+'+rand(30,80);}},
+  {id:'e3',t:'good',icon:'🍀',title:'幸运日',desc:'今天状态极佳，感觉什么都能做对！',eff:s=>{s.md=clamp(s.md+15);s.st=clamp(s.st-10);return'心态+15 压力-10';}},
+  {id:'e4',t:'good',icon:'📖',title:'灵光乍现',desc:'突然想到了一个难题的解法！',eff:s=>{s.kn=clamp(s.kn+rand(2,5));s.tk=clamp(s.tk+rand(1,3));return'知识+思维提升';}},
+  {id:'e5',t:'good',icon:'🎫',title:'免费门票',desc:'比赛组织方赠送了免费抽奖券！',eff:s=>{earnTicket(rand(2,4));return'获得抽奖券';}},
+  {id:'e6',t:'good',icon:'👥',title:'名师指点',desc:'一位大佬主动教你技巧！',eff:s=>{s.kn=clamp(s.kn+rand(3,6));s.cd=clamp(s.cd+rand(2,4));return'KN+CD大幅提升';}},
+  {id:'e7',t:'good',icon:'⚡',title:'灵感爆发',desc:'今天写代码特别顺手，效率翻倍！',eff:s=>{s.cd=clamp(s.cd+rand(3,6));return'代码力大幅提升';}},
+  {id:'e8',t:'good',icon:'🏆',title:'意外荣誉',desc:'你的博客文章被官方推荐了！',eff:s=>{s.fame+=rand(5,12);return'名望+'+rand(5,12);}},
+  // 坏事件
+  {id:'b1',t:'bad',icon:'🤒',title:'感冒发烧',desc:'身体扛不住了，需要休息。',eff:s=>{s.hp=clamp(s.hp-15);s.en=clamp(s.en-20);return'HP-15 EN-20';}},
+  {id:'b2',t:'bad',icon:'💔',title:'心态崩盘',desc:'连续WA让你开始怀疑人生...',eff:s=>{s.md=clamp(s.md-15);s.st=clamp(s.st+10);return'MD-15 ST+10';}},
+  {id:'b3',t:'bad',icon:'🐛',title:'电脑中病毒',desc:'电脑突然崩溃，部分代码丢失！',eff:s=>{s.cd=clamp(s.cd-rand(2,5));return'CD下降';}},
+  {id:'b4',t:'bad',icon:'📵',title:'被没收手机',desc:'上课摸鱼被抓，心情很不好。',eff:s=>{s.md=clamp(s.md-8);s.st=clamp(s.st+8);return'MD-8 ST+8';}},
+  {id:'b5',t:'bad',icon:'💸',title:'钱包丢失',desc:'不小心丢了钱包，损失惨重。',eff:s=>{s.coins=Math.max(0,s.coins-rand(20,50));return'金币损失';}},
+  // 特殊事件（10%触发）
+  {id:'s1',t:'epic',icon:'🌟',title:'天赋觉醒',desc:'你的某项能力突然有了质的飞跃！',eff:s=>{const stats=['kn','cd','tk'];const st=pick(stats);s[st]=clamp(s[st]+rand(5,10));return({kn:'知识',cd:'代码',tk:'思维'}[st])+'大幅提升';},rare:1},
+  {id:'s2',t:'epic',icon:'🎰',title:'神秘商店',desc:'一个神秘商人出现，提供特殊交易！',eff:s=>{if(s.coins>=50){s.coins-=50;dropGear(Math.random()<.4?'SSR':'SR');return'花费50金币获得稀有装备';}return'金币不足，商人离开';},rare:1},
+  {id:'s3',t:'epic',icon:'⚡',title:'时空裂缝',desc:'时间仿佛静止了，你获得了额外的行动力！',eff:s=>{s.ap=Math.min(s.ap+2,s.maxAp+2);return'AP+2';},rare:1},
+  {id:'s4',t:'epic',icon:'🔮',title:'预言家',desc:'一位神秘老人预言了你的比赛结果...',eff:s=>{s.md=clamp(s.md+20);s.tk=clamp(s.tk+rand(3,6));return'MD+20 TK提升';},rare:1},
+];
+
+function triggerRandomEvent(){
+  // 10%概率触发事件
+  if(Math.random()>0.1) return;
+  const isSpecial=Math.random()<0.1; // 10%中的10%=1%超级事件
+  let pool;
+  if(isSpecial) pool=RANDOM_EVENTS.filter(e=>e.rare);
+  else{
+    const type=Math.random()<0.6?'good':'bad';
+    pool=RANDOM_EVENTS.filter(e=>e.t===type&&!e.rare);
+  }
+  if(!pool.length) return;
+  const evt=pick(pool);
+  const result=evt.eff(G);
+  // 显示全屏弹窗
+  const colorMap={good:'var(--green)',bad:'var(--red)',epic:'var(--gold)'};
+  const bgMap={good:'rgba(0,210,211,.08)',bad:'rgba(255,71,87,.08)',epic:'rgba(255,192,72,.08)'};
+  const html=`<div class="ending-screen" style="background:rgba(0,0,0,.85);cursor:pointer;" onclick="this.remove()">
+    <div class="ending-card" style="max-width:500px;border:2px solid ${colorMap[evt.t]};background:${bgMap[evt.t]},var(--card);">
+      <div style="font-size:80px;margin-bottom:16px;">${evt.icon}</div>
+      <div class="ending-title" style="color:${colorMap[evt.t]};-webkit-text-fill-color:${colorMap[evt.t]};font-size:24px;">${evt.title}</div>
+      <div class="ending-desc" style="margin:16px 0;font-size:14px;">${evt.desc}</div>
+      ${result?`<div style="font-size:13px;color:${colorMap[evt.t]};margin-bottom:16px;">${result}</div>`:''}
+      <p style="color:var(--sub);font-size:11px;">点击任意处关闭</p>
+    </div>
+  </div>`;
+  $('modal-root').innerHTML=html;
+  log(`${evt.icon} 突发事件：${evt.title}${result?' ('+result+')':''}`,evt.t);
+}
+
+// ===== 集训系统 =====
+function renderCamp(){
+  if(G.camp){
+    const campDef=CAMPS.find(c=>c.id===G.camp.id);
+    $('T-camp').innerHTML=`<div class="grid g2">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:60px;margin-bottom:12px;">${campDef?.n.split(' ')[0]||'🏕️'}</div>
+        <div class="card-title" style="justify-content:center;border:none;"><span></span>${campDef?.n}</div>
+        <p style="color:var(--sub);margin:8px 0;">训练效果 <b style="color:var(--gold)">x${G.camp.mult}</b> · 天赋激发率 <b style="color:var(--pink)">${(G.camp.talChance*100).toFixed(0)}%</b></p>
+        <div style="margin:16px 0;">
+          <div class="stat"><div class="stat-head"><span>集训进度</span><b>${G.camp.daysTotal-G.camp.daysLeft}/${G.camp.daysTotal} 天</b></div>
+          <div class="track"><div class="fill kn" style="width:${((G.camp.daysTotal-G.camp.daysLeft)/G.camp.daysTotal*100).toFixed(0)}%"></div></div></div>
+        </div>
+        <p style="font-size:12px;color:var(--sub);">集训期间每天自动训练，无法手动操作。每次行动有概率激发天赋！</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>🧬</span>已激发天赋</div>
+        ${G.unlockedTalents.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;">${AWAKEN_TALENTS.filter(a=>G.unlockedTalents.includes(a.id)).map(a=>{
+          const rc=a.r==='SSR'?'talent-ssr':a.r==='SR'?'talent-sr':a.r==='R'?'talent-r':'talent-n';
+          return `<span class="achv talent-tag ${rc}" data-tip="[${RARITY_NAMES[a.r]||a.r}] ${a.d}">${a.ic} ${a.n}</span>`;
+        }).join('')}</div>`:'<p style="color:var(--sub);font-size:12px;">尚未激发任何天赋</p>'}
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+          <div class="card-title"><span>📋</span>集训日志</div>
+          <div class="log-box">${G.logs.filter(l=>l.x.includes('集训')).slice(0,20).map(l=>`<div class="log ${l.t}"><b>[D${l.d}]</b> ${l.x}</div>`).join('')||'<p style="color:var(--sub);font-size:12px;">集训刚开始...</p>'}</div>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+  $('T-camp').innerHTML=`<div class="grid g2">
+    <div class="card">
+      <div class="card-title"><span>🏕️</span>集训中心</div>
+      <p style="font-size:11px;color:var(--sub);margin-bottom:12px;">集训期间每天自动训练（知识/代码/思维全面提升），并获得<b style="color:var(--gold)">抽卡券</b>！</p>
+      ${CAMPS.map(c=>{
+        const ok=(!c.req||(!c.req.kn||G.kn>=c.req.kn)&&(!c.req.cd||G.cd>=c.req.cd)&&(!c.req.tk||G.tk>=c.req.tk));
+        const canPay=G.coins>=c.cost;
+        const can=ok&&canPay;
+        return `<div class="row">
+          <div style="flex:1;"><b style="font-size:13px;">${c.n}</b>
+          <div style="font-size:10px;color:var(--sub);margin-top:2px;">${c.d} · ${c.days}天 · 天赋率${(c.talChance*100).toFixed(0)}%
+          ${c.req?` · 需KN${c.req.kn||0} CD${c.req.cd||0} TK${c.req.tk||0}`:''}</div></div>
+          <span style="color:var(--gold);font-weight:700;margin-right:10px;">${c.cost}💰</span>
+          <button class="btn ${can?'btn-accent':'btn-dark'} btn-sm" ${can?'':'disabled'} onclick="enterCamp('${c.id}')">${!ok?'未解锁':(!canPay?'金币不足':'进入')}</button>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🧬</span>天赋卡池 <span style="font-size:10px;color:var(--sub);margin-left:auto;">SSR:${AWAKEN_TALENTS.filter(a=>a.r==='SSR').length} | SR:${AWAKEN_TALENTS.filter(a=>a.r==='SR').length} | R:${AWAKEN_TALENTS.filter(a=>a.r==='R').length} | N:${AWAKEN_TALENTS.filter(a=>a.r==='N').length}</span></div>
+      <p style="font-size:11px;color:var(--sub);margin-bottom:10px;">训练/集训/比赛可获得抽卡券，抽取天赋提供永久被动加成</p>
+      ${AWAKEN_TALENTS.map(a=>{
+        const u=G.unlockedTalents.includes(a.id);
+        const rColors={SSR:'var(--gold)',SR:'var(--pink)',R:'var(--blue)',N:'var(--sub)'};
+        return `<div class="row" style="${u?'border-color:var(--gold);background:rgba(255,192,72,.06);':''}">
+          <div style="font-size:22px;">${a.ic}</div>
+          <div class="name"><b>${a.n}</b><span class="tag" style="margin-left:4px;font-size:9px;color:${rColors[a.r]};border-color:${rColors[a.r]};">${a.r}</span>${u?'<span class="tag t-gold" style="margin-left:4px;font-size:9px;">已解锁</span>':''}
+          <div style="font-size:10px;color:var(--sub);">${a.d}</div></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+  ${renderGachaPanel()}`;
+}
+
+function enterCamp(id){
+  const c=CAMPS.find(x=>x.id===id);if(!c)return;
+  if(G.camp)return toast('已在集训中！','bad');
+  if(G.coins<c.cost)return toast('金币不足！','bad');
+  G.coins-=c.cost;
+  G.camp={id:c.id,daysLeft:c.days,daysTotal:c.days,mult:c.mult,talChance:c.talChance};
+  G.campCount=(G.campCount||0)+1;
+  G.ap=0; // 消耗当天行动力
+  log(`🏕️ 进入${c.n}！为期${c.days}天，训练效果x${c.mult}，天赋激发率${(c.talChance*100)}%`,'epic');
+  toast(`🏕️ 进入${c.n}！`,'epic');
+  advanceDay();
+  checkAchv();render();
+  tab('camp'); // 自动切换到集训页
+}
+
+function campDay(){
+  if(!G.camp) return;
+  const campMult=getAwakenMult('campMult'); // 集训达人天赋（累积倍率）
+  const mult=G.camp.mult*getAwakenMult('trainAll')*getGearTalentMult()*campMult;
+  // 每天自动训练: kn/cd/tk 随机提升
+  let kGain=dimGain(G.kn,rand(1,3)*mult);
+  let cGain=dimGain(G.cd,rand(1,2)*mult*getAwakenMult('trainCd'));
+  let tGain=dimGain(G.tk,rand(1,2)*mult*getAwakenMult('trainTk'));
+  // 灵光一现
+  if(Math.random()<getAwakenBonus('doubleChance')){kGain*=2;cGain*=2;tGain*=2;}
+  G.kn=clamp(G.kn+kGain+getGearBonus('kn')+getMedalBonus('kn'));G.cd=clamp(G.cd+cGain+getGearBonus('cd')+getMedalBonus('cd'));G.tk=clamp(G.tk+tGain+getGearBonus('tk')+getMedalBonus('tk'));
+  G.tc+=2;G.cc++;
+  // 集训消耗
+  G.en=clamp(G.en-rand(8,15),0,getMaxEn());G.hp=clamp(G.hp-rand(2,5),0,getMaxHp());G.st=clamp(G.st+rand(1,3)*(1+getAwakenBonus('stressMult')));
+  G.md=clamp(G.md-rand(0,3),0,getMaxMd());
+  log(`🏕️ 集训第${G.camp.daysTotal-G.camp.daysLeft+1}天：KN+${kGain.toFixed(1)} CD+${cGain.toFixed(1)} TK+${tGain.toFixed(1)}`,'good');
+  // 天赋激发检查
+  earnTicket(rand(1,3)); // 集训每天获得抽卡券
+  G.camp.daysLeft--;
+  if(G.camp.daysLeft<=0){
+    log(`🏕️ ${CAMPS.find(c=>c.id===G.camp.id)?.n} 圆满结束！`,'epic');
+    toast('🏕️ 集训圆满结束！','epic');
+    G.md=clamp(G.md+10,0,getMaxMd());G.fame+=rand(3,8);
+    G.camp=null;
+  }
+}
+
+// 获取抽卡券（训练/集训时获得）
+function earnTicket(count){
+  G.tickets=(G.tickets||0)+count;
+  if(count>0 && G.tickets>=1){
+    // 不自动抽卡，提示用户去抽
+  }
+}
+
+// 抽卡核心
+function gachaRoll(){
+  G.pity=(G.pity||0)+1;
+  G.gachaCount=(G.gachaCount||0)+1;
+  // 保底机制：80抽必出SR，160抽必出SSR
+  let rarity;
+  if(G.pity>=160){rarity='SSR';G.pity=0;}
+  else if(G.pity>=80){
+    const r=Math.random();
+    rarity=r<.2?'SSR':'SR';G.pity=0;
+  } else {
+    let roll=Math.random();
+    const ssrAvail=AWAKEN_TALENTS.filter(a=>a.r==='SSR'&&!G.unlockedTalents.includes(a.id));
+    if(!ssrAvail.length) roll+=.02;
+    const ssrMult=getAwakenBonus('gachaSsrMult')||1;
+    const ssrChance=.02*ssrMult;
+    const srThreshold=.08+getAwakenBonus('gachaSrBonus');
+    if(roll<ssrChance) rarity='SSR';
+    else if(roll<srThreshold) rarity='SR';
+    else if(roll<.28) rarity='R';
+    else rarity='N';
+  }
+  // 决定奖励类型：资金40% + 属性点30% + 装备20% + 天赋10%
+  const typeRoll=Math.random();
+  let type;
+  if(typeRoll<0.10) type='talent';
+  else if(typeRoll<0.30) type='equip';
+  else if(typeRoll<0.70) type='coins';
+  else type='stats';
+
+  // === 天赋奖励 (10%) ===
+  if(type==='talent'){
+    const pool=AWAKEN_TALENTS.filter(a=>a.r===rarity&&!G.unlockedTalents.includes(a.id));
+    if(pool.length){
+      const tal=pick(pool);
+      return {type:'talent',tal,rarity};
+    }
+    // 天赋已满，转化为金币
+    const fallback={SSR:300,SR:150,R:60,N:30};
+    return {type:'coins',amount:fallback[rarity]||30,rarity};
+  }
+  // === 装备奖励 (20%) ===
+  if(type==='equip'){
+    // 抽卡只能获得N~SSR装备，传奇及以上仅通过合成获得
+    const capRarity={SSR:'SSR',SR:'SR',R:'R',N:'N'}[rarity]||'N';
+    const pool=EQUIPMENT.filter(e=>e.r===capRarity);
+    if(pool.length){
+      const item=JSON.parse(JSON.stringify(pick(pool)));
+      item.curLv=0;
+      return {type:'equip',item,rarity:capRarity};
+    }
+    return {type:'coins',amount:rarity==='SSR'?200:80,rarity};
+  }
+  // === 资金奖励 (40%) ===
+  if(type==='coins'){
+    const ranges={SSR:[150,350],SR:[60,150],R:[25,60],N:[8,25]};
+    const [lo,hi]=ranges[rarity]||[8,25];
+    const amount=rand(lo,hi);
+    return {type:'coins',amount,rarity};
+  }
+  // === 属性点奖励 (30%) ===
+  const statNames=['kn','cd','tk','md','hp','en'];
+  const statLabels={kn:'📖知识',cd:'💻代码',tk:'🧠思维',md:'😊心态',hp:'❤️体力',en:'⚡精力'};
+  const statRanges={SSR:[4,8],SR:[2,5],R:[1,3],N:[0.5,2]};
+  const [slo,shi]=statRanges[rarity]||[0.5,2];
+  // SSR有概率给多点或全属性
+  if(rarity==='SSR'&&Math.random()<0.3){
+    const bonus=rand(2,4);
+    return {type:'stats_multi',stats:{kn:bonus,cd:bonus,tk:bonus},rarity,label:'全属性+'+bonus};
+  }
+  const stat=pick(statNames);
+  const amount=Math.round(rand(slo*10,shi*10))/10;
+  return {type:'stats',stat,amount,rarity,label:statLabels[stat]+'+'+amount};
+}
+
+// 抽卡UI
+function openGacha(count){
+  if((G.tickets||0)<count)return toast('抽卡券不足！训练/集训可获得','bad');
+  G.tickets-=count;
+  const results=[];
+  for(let i=0;i<count;i++) results.push(gachaRoll());
+  // 应用结果
+  results.forEach(r=>{
+    if(r.type==='talent'){
+      G.unlockedTalents.push(r.tal.id);
+      // 应用永久属性加成（flat bonuses）
+      if(r.tal.eff.flatKn) G.kn=clamp(G.kn+r.tal.eff.flatKn);
+      if(r.tal.eff.flatCd) G.cd=clamp(G.cd+r.tal.eff.flatCd);
+      if(r.tal.eff.flatTk) G.tk=clamp(G.tk+r.tal.eff.flatTk);
+      if(r.tal.eff.flatMd) G.md=clamp(G.md+r.tal.eff.flatMd,0,getMaxMd());
+      log(`🎴 抽卡获得 ${r.tal.ic} ${r.tal.n}(${r.rarity})：${r.tal.d}`,'epic');
+      toast(`🧬 天赋激发：${r.tal.ic}${r.tal.n}！`,'epic');
+    } else if(r.type==='coins'){
+      G.coins+=r.amount;
+      log(`🎴 抽卡获得 💰${r.amount}金币(${r.rarity})`,'good');
+    } else if(r.type==='equip'){
+      G.gearBag.push(r.item);
+      log(`🎴 抽卡获得 ${r.item.ic}${r.item.n}(${RARITY_NAMES[r.rarity]})`,'epic');
+    } else if(r.type==='stats'){
+      if(G[r.stat]!==undefined) G[r.stat]=clamp(G[r.stat]+r.amount);
+      log(`🎴 抽卡获得 ${r.label}(${r.rarity})`,'good');
+    } else if(r.type==='stats_multi'){
+      for(let k in r.stats){if(G[k]!==undefined) G[k]=clamp(G[k]+r.stats[k]);}
+      log(`🎴 抽卡获得 ${r.label}(${r.rarity})`,'epic');
+    }
+  });
+  // 显示抽卡动画
+  showGachaAnimation(results);
+}
+
+function showGachaAnimation(results){
+  const el=document.createElement('div');
+  el.className='gacha-overlay';
+  el.onclick=e=>{if(e.target===el)el.remove();};
+  const cardsHtml=results.map((r,i)=>{
+    let rarity,icon,name,desc;
+    if(r.type==='talent'){
+      rarity=r.rarity;icon=r.tal.ic;name=r.tal.n;desc=r.tal.d;
+    } else if(r.type==='coins'){
+      rarity=r.rarity;icon='💰';name='金币+'+r.amount;desc='资金奖励';
+    } else if(r.type==='equip'){
+      rarity=r.rarity;icon=r.item.ic;name=r.item.n;desc=r.item.desc;
+    } else if(r.type==='stats'){
+      rarity=r.rarity;icon='📈';name=r.label;desc='属性点奖励';
+    } else if(r.type==='stats_multi'){
+      rarity=r.rarity;icon='🌟';name=r.label;desc='全属性提升';
+    } else {
+      rarity='n';icon='✨';name='空卡';desc='';
+    }
+    return `<div class="gacha-card" data-idx="${i}" onclick="this.classList.add('flipped')">
+      <div class="inner"><div class="front">🎴</div>
+      <div class="back"><div class="icon">${icon}</div><div class="name">${name}</div><div class="desc">${desc}</div><div class="rarity">${rarity.toUpperCase()}</div></div></div>
+    </div>`;
+  }).join('');
+  el.innerHTML=`<div class="gacha-stage">
+    <h2 style="font-size:24px;color:var(--gold);margin-bottom:8px;">🎴 抽卡结果</h2>
+    <p style="font-size:12px;color:var(--sub);">点击卡牌翻转查看 · 点击空白关闭</p>
+    <div class="gacha-cards">${cardsHtml}</div>
+    <button class="btn btn-accent btn-lg" onclick="this.closest('.gacha-overlay').remove();render();">确认</button>
+  </div>`;
+  document.body.appendChild(el);
+  // 自动翻开卡牌
+  results.forEach((_,i)=>{
+    setTimeout(()=>{
+      const card=el.querySelector(`.gacha-card[data-idx="${i}"]`);
+      if(card) card.classList.add('flipped');
+    }, 400+i*500);
+  });
+}
+
+// 抽卡面板渲染（集训页面的一部分）
+function renderGachaPanel(){
+  return `<div class="card" style="margin-top:16px;">
+    <div class="card-title"><span>🎴</span>抽卡系统 <span style="margin-left:auto;font-size:12px;color:var(--gold);">拥有 ${G.tickets||0} 张</span></div>
+    <p style="font-size:11px;color:var(--sub);margin-bottom:12px;">抽卡可获得：💰资金(40%) · 📈属性点(30%) · 🎒装备(20%) · 🧬天赋(10%)。80抽保底SR，160抽保底SSR。</p>
+    <div class="btns">
+      <button class="btn btn-accent btn-sm" ${(G.tickets||0)>=1?'':'disabled'} onclick="openGacha(1)">单抽 x1 (1券)</button>
+      <button class="btn btn-accent btn-sm" ${(G.tickets||0)>=5?'':'disabled'} onclick="openGacha(5)">五连 x5 (5券)</button>
+      <button class="btn btn-gold btn-sm" ${(G.tickets||0)>=10?'':'disabled'} onclick="openGacha(10)">十连 x10 (10券)</button>
+    </div>
+    <div style="margin-top:10px;font-size:10px;color:var(--sub);">保底进度：${G.pity||0}/160 · SSR 2% · SR 6% · R 20% · N 72%</div>
+  </div>`;
+}
+
+// 获取激发天赋的累积倍率
+function getAwakenMult(key){
+  let m=1;
+  G.unlockedTalents.forEach(id=>{
+    const tal=AWAKEN_TALENTS.find(a=>a.id===id);
+    if(tal&&tal.eff[key]) m*=tal.eff[key];
+  });
+  return m;
+}
+// 获取激发天赋的累积加成值
+function getAwakenBonus(key){
+  let v=0;
+  G.unlockedTalents.forEach(id=>{
+    const tal=AWAKEN_TALENTS.find(a=>a.id===id);
+    if(tal&&tal.eff[key]) v+=tal.eff[key];
+  });
+  return v;
+}
+// 动态属性上限（含天赋加成）
+function getMaxHp(){ return 100+(TALENTS[G.talent].hpCap||0)+getAwakenBonus('hpCap'); }
+function getMaxEn(){ return 100+getAwakenBonus('enCap'); }
+function getMaxMd(){ return 100+getAwakenBonus('mdCap'); }
+function getMaxAp(){ return 2+getAwakenBonus('extraAp'); }
+function getFriendCap(){ return NPC.length; /* 好友上限=全部NPC */ }
+function getShopDiscount(){ return 1-getAwakenBonus('shopDiscount'); }
+function getDimThreshold(){ return 60+getAwakenBonus('dimThreshold'); }
+
+// ===== 推进一天 =====
+function advanceDay(){
+  G.day++;G.ap=getMaxAp();
+  // 集训日处理
+  if(G.camp) campDay();
+  // 衰减（硬核）+ 天赋修正
+  const mdDecayMult=1+getAwakenBonus('mdDecay'); // 负值 = 衰减更慢
+  G.en=clamp(G.en-10,0,getMaxEn());
+  G.hp=clamp(G.hp-4,0,getMaxHp());
+  G.md=clamp(G.md-Math.max(0,Math.round(rand(1,4)*mdDecayMult)),0,getMaxMd());
+  G.st=clamp(G.st-rand(0,2));
+  // 精力回复天赋
+  const t=TALENTS[G.talent];
+  if(t.enRegen) G.en=clamp(G.en+t.enRegen,0,getMaxEn());
+  // 激发天赋的每日回复
+  const dailyEnBonus=getAwakenBonus('dailyEn');
+  if(dailyEnBonus) G.en=clamp(G.en+dailyEnBonus,0,getMaxEn());
+  const dailyHpBonus=getAwakenBonus('dailyHp');
+  if(dailyHpBonus) G.hp=clamp(G.hp+dailyHpBonus,0,getMaxHp());
+  const dailyMdBonus=getAwakenBonus('dailyMd');
+  if(dailyMdBonus) G.md=clamp(G.md+dailyMdBonus,0,getMaxMd());
+  const dailyStBonus=getAwakenBonus('dailySt');
+  if(dailyStBonus) G.st=clamp(G.st+dailyStBonus);
+  const dailyCoinsBonus=getAwakenBonus('dailyCoins');
+  if(dailyCoinsBonus) G.coins+=dailyCoinsBonus;
+  // 全能天赋
+  if(t.dailyAll){G.kn=clamp(G.kn+t.dailyAll);G.cd=clamp(G.cd+t.dailyAll);G.tk=clamp(G.tk+t.dailyAll);}
+  // 好友每日加成（含社交蝴蝶天赋）
+  const friendMult=getAwakenBonus('friendMult')||1;
+  G.fr.forEach(f=>{for(let k in f.b){if(G[k]!==undefined)G[k]=clamp(G[k]+f.b[k]*friendMult,0,k==='hp'?getMaxHp():k==='en'?getMaxEn():k==='md'?getMaxMd():100);}});
+  // 高压力惩罚
+  if(G.st>70){G.md=clamp(G.md-5,0,getMaxMd());if(G.st>85)G.en=clamp(G.en-5,0,getMaxEn());}
+  if(G.st>=100){G.md=clamp(G.md-15,0,getMaxMd());G.hp=clamp(G.hp-8,0,getMaxHp());log('💥 压力爆表！身心俱疲！','bad');toast('💥 压力爆表！需要立刻休息！','bad');}
+  if(G.en<=10)log('⚠️ 精力极低，效率下降','bad');
+  if(G.hp<=15){log('🏥 体力严重不足，可能生病','bad');if(Math.random()<.3){G.hp=clamp(G.hp-10,0,getMaxHp());G.en=clamp(G.en-15,0,getMaxEn());log('🤒 累倒了！强制休息一天','bad');toast('🤒 累倒了！','bad');G.ap=0;advanceDay();return;}}
+  // 冷却
+  if(G.ccd>0)G.ccd--;
+  // 周奖励
+  if(G.day%7===0){G.coins+=rand(5,15);log('💰 周津贴到账','good');}
+  // 随机事件
+  triggerEvent();
+  // 突发事件弹窗（10%概率）
+  triggerRandomEvent();
+  // 自动比赛日程检查
+  checkSchedule();
+  // 结局检查
+  G.totalScore=Math.round(G.kn+G.cd+G.tk+G.fame/5);
+  checkEnding();
+}
+
+function triggerEvent(){
+  if(G.ecd>0){G.ecd--;return;}
+  if(Math.random()>.4)return; // 40% chance
+  let e=pick(EVENTS);
+  // 幸运天赋：减少负面事件概率
+  const luckMult=1+getAwakenBonus('luckMult');
+  if(e.t==='bad'&&Math.random()<(luckMult-1)/luckMult){e=pick(EVENTS.filter(ev=>ev.t!=='bad'))||e;}
+  for(let k in e.e){if(G[k]!==undefined)G[k]=clamp(G[k]+e.e[k],0,k==='hp'?getMaxHp():k==='en'?getMaxEn():k==='md'?getMaxMd():100);}
+  log(e.x,e.t);
+  if(e.t==='epic')toast(`✨ ${e.x}`,'epic');
+  else if(e.t==='bad'){toast(e.x,'bad');document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),400);}
+  else toast(e.x,e.t);
+  G.ecd=rand(1,2);
+}
+
+// ===== 自动比赛日程检查 =====
+function checkSchedule(){
+  SCHEDULE.forEach(sch=>{
+    if(G.day>=sch.day && !G.scheduleDone.includes(sch.id)){
+      // 提前预警
+      if(G.day===sch.day-sch.warn){
+        const c=CONTESTS.find(x=>x.id===sch.id);
+        if(c){
+          log(`📢 公告：${c.name} 将在 ${sch.warn} 天后自动举行！抓紧准备！`,'event');
+          toast(`📢 ${c.name} 倒计时 ${sch.warn} 天！`,'epic');
+        }
+      }
+      // 到期自动参赛
+      if(G.day>=sch.day){
+        G.scheduleDone.push(sch.id);
+        autoContest(sch.id);
+      }
+    }
+  });
+}
+
+function autoContest(contestId){
+  const c=CONTESTS.find(x=>x.id===contestId);if(!c)return;
+  G.cnc++;G.ccd=5;
+  startContestMonitor(c, true);
+}
+
+// ===== 实时比赛监测系统 =====
+const PROB_TYPES=['贪心','DP','图论','数据结构','数学','搜索','字符串','博弈论','网络流','计算几何'];
+const PROB_NAMES=['签到题','简单题','中等题','难题','压轴题','神秘题'];
+
+function startContestMonitor(contest, isAuto){
+  const total=G.kn*.4+G.cd*.3+G.tk*.3;
+  const stab=(TALENTS[G.talent].stab||0)+getAwakenBonus('stab');
+  const moodF=G.md/100;const stressF=1-G.st/180;
+  const power=total*moodF*stressF+stab*12;
+  // 生成题目
+  const numProbs=contest.id==='ioi'?6:contest.id==='noi'?5:contest.id==='noip'?4:contest.id==='prov'?5:4;
+  const problems=[];
+  for(let i=0;i<numProbs;i++){
+    const diff=contest.diff+(i-numProbs/2)*8+rand(-5,5);
+    const ptype=pick(PROB_TYPES);
+    problems.push({
+      idx:i,name:String.fromCharCode(65+i),// A,B,C...
+      type:ptype,
+      diff:clamp(diff,5,98),
+      maxScore:i===0?100:i===numProbs-1?100:Math.round(100/(numProbs-2)),
+      status:'pending',progress:0,score:0,
+      logs:[],submissions:0,penalty:0
+    });
+  }
+  // 渲染监测窗口
+  const el=document.createElement('div');
+  el.className='contest-monitor';
+  el.id='contest-monitor';
+  el.innerHTML=`<div class="contest-hud">
+    <div class="contest-header">
+      <h2>🏆 ${contest.name} · 实时监测</h2>
+      <div class="timer" id="cm-timer">05:00:00</div>
+      <div class="sub">综合能力 ${power.toFixed(0)} · 难度 ${contest.diff} · ${isAuto?'[自动参赛]':'[手动参赛]'}</div>
+    </div>
+    <div id="cm-problems"></div>
+    <div id="cm-scoreboard" class="contest-scoreboard hidden">
+      <h3>📊 最终成绩</h3>
+      <div id="cm-final"></div>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  renderCmProblems(problems);
+  // 模拟做题过程
+  let timeLeft=300; // 5小时=300分钟，用秒模拟
+  let curProb=0;
+  const tick=setInterval(()=>{
+    if(curProb>=numProbs){
+      clearInterval(tick);
+      finishContest(contest,problems,power,isAuto);
+      return;
+    }
+    const p=problems[curProb];
+    timeLeft-=rand(2,5);
+    if(timeLeft<0)timeLeft=0;
+    const mins=300-timeLeft;
+    const h=Math.floor(mins/60),m=mins%60;
+    $('cm-timer').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00`;
+    // 做题流程
+    if(p.status==='pending'){
+      p.status='reading';p.progress=5;
+      p.logs.push('📖 审题中...');
+      renderCmProblems(problems);
+    } else if(p.status==='reading'){
+      p.status='thinking';p.progress=20;
+      p.logs.push('🧠 思考算法...');
+      renderCmProblems(problems);
+    } else if(p.status==='thinking'){
+      const canSolve=power>=p.diff+rand(-10,15);
+      if(canSolve){
+        p.status='coding';p.progress=50;
+        p.logs.push('⌨️ 开始编码...');
+      } else {
+        // 尝试暴力/部分分
+        p.status='brute';p.progress=35;
+        p.logs.push('💡 想不出正解，尝试暴力...');
+      }
+      renderCmProblems(problems);
+    } else if(p.status==='coding'){
+      p.progress=Math.min(85,p.progress+rand(8,15));
+      if(p.progress<80){p.logs.push('⌨️ 编码中...');}
+      else{
+        // 提交
+        p.submissions++;
+        const r=Math.random();
+        if(r<0.85){
+          p.status='solved';p.progress=100;
+          p.score=p.maxScore;
+          p.logs.push(`✅ AC！得分 ${p.score}`);
+          renderCmProblems(problems);curProb++;return;
+        } else if(r<0.95){
+          p.status='solved';p.progress=100;
+          p.score=Math.round(p.maxScore*0.6);
+          p.logs.push(`⚠️ 部分分：${p.score}/${p.maxScore}`);
+          renderCmProblems(problems);curProb++;return;
+        } else {
+          p.score=0;p.penalty+=20;
+          p.logs.push('❌ WA on test 7，重新调试...');
+          p.progress=70;
+        }
+      }
+      renderCmProblems(problems);
+    } else if(p.status==='brute'){
+      p.progress=Math.min(65,p.progress+rand(5,10));
+      if(p.progress<60){
+        renderCmProblems(problems);
+      } else {
+        p.submissions++;
+        const r=Math.random();
+        if(r<0.4){
+          p.status='solved';p.progress=100;
+          p.score=Math.round(p.maxScore*0.4);
+          p.logs.push(`✅ 暴力成功！得分 ${p.score}`);
+        } else if(r<0.6){
+          p.status='solved';p.progress=100;
+          p.score=Math.round(p.maxScore*0.2);
+          p.logs.push(`⚠️ 部分分：${p.score}/${p.maxScore}`);
+        } else {
+          p.status='failed';p.progress=90;p.score=0;
+          p.logs.push('❌ 暴力分也没拿到');
+        }
+        renderCmProblems(problems);curProb++;
+      }
+    }
+  }, 400); // 400ms per tick
+}
+
+function renderCmProblems(problems){
+  const el=$('cm-problems');if(!el)return;
+  el.innerHTML=problems.map(p=>{
+    const statusCls=p.status==='solved'?'solved':(p.status==='wa'||p.status==='failed')?'failed':(p.status!=='pending'?'attempting':'');
+    const statusText={pending:'待做',reading:'审题',thinking:'思考',coding:'编码',brute:'暴力',solved:'AC',wa:'WA',failed:'未通过'}[p.status]||p.status;
+    const statusCls2={solved:'ac',wa:'wa',failed:'tle'}[p.status]||(p.status!=='pending'?'solving':'');
+    const barColor=p.status==='solved'?'var(--green)':p.status==='failed'||p.status==='wa'?'var(--red)':'var(--accent)';
+    return `<div class="prob-card ${statusCls}">
+      <div class="prob-head">
+        <span class="prob-name">${p.name} · ${p.type} <span style="font-size:10px;color:var(--sub);">难度${p.diff}</span></span>
+        <span class="prob-status ${statusCls2}">${statusText}</span>
+      </div>
+      <div class="prob-body">
+        <div class="detail"><span>满分 ${p.maxScore}</span><span>得分 <b style="color:var(--gold)">${p.score}</b></span><span>提交 ${p.submissions}次</span></div>
+        <div class="prob-progress"><div class="bar" style="width:${p.progress}%;background:${barColor};"></div></div>
+        <div class="prob-log">${p.logs.map(l=>`<div>${l}</div>`).join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function finishContest(contest,problems,power,isAuto){
+  const totalScore=problems.reduce((s,p)=>s+p.score,0);
+  const totalMax=problems.reduce((s,p)=>s+p.maxScore,0);
+  const pct=(totalScore/totalMax)*100;
+  let award='',type2='bad';
+  if(pct>=85){award=`🥇 ${contest.name} 一等奖！`;type2='epic';}
+  else if(pct>=65){award=`🥈 ${contest.name} 二等奖`;type2='good';}
+  else if(pct>=45){award=`🥉 ${contest.name} 三等奖`;type2='good';}
+  else if(pct>=25){award=`📜 ${contest.name} 优秀奖`;}
+  else{award=`❌ ${contest.name} 爆零`;type2='bad';G.zeroCount=(G.zeroCount||0)+1;}
+  if(type2==='good'||type2==='epic'){
+    G.aw.push(award);
+    const mul=award.includes('一')?1:award.includes('二')?.6:.3;
+    const coinsMult=getAwakenMult('contestCoinsMult');
+    const fameMult=getAwakenMult('fameMult');
+    G.coins+=Math.round(contest.rw.coins*mul*coinsMult);G.fame+=Math.round(contest.rw.fame*mul*fameMult);G.md=clamp(G.md+6,0,getMaxMd());
+    // 抽奖券：一等奖3-5张，二等奖1-2张，三等奖0-1张
+    if(award.includes('一')) earnTicket(rand(3,5));
+    else if(award.includes('二')) earnTicket(rand(1,2));
+    else if(award.includes('三')&&Math.random()<.5) earnTicket(1);
+    // 装备掉落（装备猎人天赋提高概率）
+    const edm=getAwakenMult('equipDropMult');
+    if(award.includes('一')&&Math.random()<.6*edm) dropGear(Math.random()<.3?'SSR':'SR');
+    else if(award.includes('二')&&Math.random()<.4*edm) dropGear(Math.random()<.2?'SR':'R');
+    else if(award.includes('三')&&Math.random()<.2*edm) dropGear('N');
+  }else{G.md=clamp(G.md-10,0,getMaxMd());G.st=clamp(G.st+6);}
+  log(`🏆 ${isAuto?'[自动]':''}${award} (${totalScore}/${totalMax})`,type2);
+  toast(`🏆 ${award}`,type2);
+  // 显示最终成绩
+  const sb=$('cm-scoreboard');
+  sb.classList.remove('hidden');
+  $('cm-final').innerHTML=`
+    <div style="text-align:center;margin-bottom:12px;">
+      <div style="font-size:40px;">${type2==='epic'?'🏆':type2==='good'?'🎉':'😢'}</div>
+      <div style="font-size:18px;font-weight:700;color:${type2==='epic'?'var(--gold)':type2==='good'?'var(--green)':'var(--red)'};">${award}</div>
+    </div>
+    <div class="ending-stats" style="grid-template-columns:repeat(3,1fr);">
+      <div class="ending-stat"><div class="val">${totalScore}/${totalMax}</div><div class="label">总分</div></div>
+      <div class="ending-stat"><div class="val">${problems.filter(p=>p.status==='solved').length}/${problems.length}</div><div class="label">AC数</div></div>
+      <div class="ending-stat"><div class="val">${pct.toFixed(0)}%</div><div class="label">得分率</div></div>
+    </div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="btn btn-accent" onclick="document.getElementById('contest-monitor').remove();render();">继续征程</button>
+    </div>`;
+  document.body.classList.add(type2==='bad'?'shake':'');setTimeout(()=>document.body.classList.remove('shake'),400);
+  checkAchv();
+}
+
+// ===== 结局检查 =====
+// 规则：
+// - kind:'hard' 的坏结局（燃尽/文化课/破产）可随时触发游戏结束
+// - kind:'soft' 的好结局只在 Day >= GAME_END_DAY 时统一评估，取最优
+// - 未达到GAME_END_DAY时，好结局仅作为里程碑记录，不结束游戏
+function checkEnding(){
+  if(G.gameOver) return;
+  // 1. 坏结局随时可触发
+  const hardEndings = ENDINGS.filter(e=>e.kind==='hard');
+  for(const e of hardEndings){
+    if(e.check(G)){
+      triggerEnding(e);
+      return;
+    }
+  }
+  // 2. 游戏天数到了，评估最佳软结局
+  if(G.day>=GAME_END_DAY){
+    const softEndings = ENDINGS.filter(e=>e.kind==='soft' && G.day>=(e.minDay||0) && e.check(G));
+    // 按 tier 排序取最优
+    const tierOrder={SSS:0,SS:1,S:2,A:3,B:4,C:5};
+    softEndings.sort((a,b)=>(tierOrder[a.tier]||99)-(tierOrder[b.tier]||99));
+    const best = softEndings[0] || ENDINGS.find(e=>e.id==='modest');
+    triggerEnding(best);
+  }
+  // 3. 中途达成好结局条件时，仅提示里程碑，不结束游戏
+  if(G.day<GAME_END_DAY){
+    ENDINGS.filter(e=>e.kind==='soft' && e.id!=='modest').forEach(e=>{
+      if(e.check(G) && !G.milestones){G.milestones=[];}
+      if(e.check(G) && !G.milestones.includes(e.id) && G.day>=(e.minDay||0)){
+        G.milestones.push(e.id);
+        log(`🌟 里程碑达成：${e.icon} ${e.title}（游戏继续，Day ${GAME_END_DAY} 时结算）`,'epic');
+        toast(`🌟 里程碑：${e.icon} ${e.title}`,'epic');
+      }
+    });
+  }
+}
+
+function triggerEnding(ending){
+  G.gameOver=true;G.endingId=ending.id;
+  const tierColors={SSS:'var(--gold)',SS:'var(--gold)',S:'#ff6b6b',A:'var(--accent)',B:'var(--green)',C:'var(--sub)',D:'var(--red)',E:'var(--red)'};
+  const total=G.kn+G.cd+G.tk;
+  const isBad=ending.kind==='hard'||['D','E'].includes(ending.tier);
+  // 传承按钮（非坏结局才显示）
+  const legacyBtn=!isBad?`<button class="btn btn-pink btn-lg" onclick="showLegacyScreen()">🔮 传承装备</button>`:'';
+  const html=`<div class="ending-screen">
+    <div class="ending-card">
+      <div class="ending-icon">${ending.icon}</div>
+      <div class="ending-title">${ending.title}</div>
+      <div class="ending-sub">${ending.sub}</div>
+      <div style="margin-bottom:16px;">
+        <span class="tag t-gold" style="font-size:12px;padding:4px 14px;">评级 ${ending.tier}</span>
+        <span class="tag" style="font-size:12px;padding:4px 14px;">Day ${G.day}</span>
+      </div>
+      <div class="ending-desc">${ending.desc}</div>
+      <div class="ending-stats">
+        <div class="ending-stat"><div class="val">${G.day}</div><div class="label">总天数</div></div>
+        <div class="ending-stat"><div class="val">${total.toFixed(0)}</div><div class="label">综合能力</div></div>
+        <div class="ending-stat"><div class="val">${G.aw.length}</div><div class="label">获奖数</div></div>
+        <div class="ending-stat"><div class="val">${G.achs.length}</div><div class="label">成就数</div></div>
+        <div class="ending-stat"><div class="val">${G.tc}</div><div class="label">训练次数</div></div>
+        <div class="ending-stat"><div class="val">${G.cc}</div><div class="label">刷题次数</div></div>
+        <div class="ending-stat"><div class="val">${G.cnc}</div><div class="label">比赛次数</div></div>
+        <div class="ending-stat"><div class="val">${G.ow}/${G.ol}</div><div class="label">联机战绩</div></div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-accent btn-lg" onclick="location.reload()">🔄 重新开始</button>
+        <button class="btn btn-dark btn-lg" onclick="document.querySelector('.ending-screen').remove();G.gameOver=false;">📊 查看数据</button>
+        ${legacyBtn}
+      </div>
+    </div>
+  </div>`;
+  $('modal-root').innerHTML=html;
+  log(`🔚 结局达成：${ending.icon} ${ending.title}`,'epic');
+}
+
+// ===== 传承系统 =====
+let legacySelected=[];  // 选中的装备槽位
+let legacyTalent=null;  // 选中的天赋
+
+function showLegacyScreen(){
+  // 收集所有已装备的装备
+  const equipped=Object.entries(G.gear).filter(([slot,item])=>item);
+  if(!equipped.length) return toast('没有装备可传承！','bad');
+  legacySelected=[];legacyTalent=null;
+  // 天赋选择
+  const talentOpts=HEROES.map(h=>`<option value="${h.talent}">${h.emoji} ${h.tal} - ${TALENTS[h.talent].desc}</option>`).join('');
+  const html=`<div class="ending-screen" style="background:rgba(0,0,0,.92);">
+    <div class="ending-card" style="max-width:700px;">
+      <div class="ending-icon">🔮</div>
+      <div class="ending-title" style="background:linear-gradient(135deg,var(--pink),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">传承之选</div>
+      <p style="color:var(--sub);margin-bottom:20px;">选择最多 <b style="color:var(--gold)">3件装备</b> 和 <b style="color:var(--pink)">1个天赋</b> 带入下一局游戏！</p>
+      <div style="margin-bottom:20px;">
+        <div class="card-title"><span>🎒</span>选择装备（点击切换，最多3件）</div>
+        <div class="grid g3" style="gap:8px;">
+          ${equipped.map(([slot,item])=>{
+            return `<div class="gear-slot filled legacy-pick" data-slot="${slot}" onclick="toggleLegacySlot('${slot}')">
+              <div class="slot-label">${SLOT_NAMES[slot]}</div>
+              <div class="slot-item" style="color:${RARITY_COLORS[item.r]}">${item.ic} ${item.n}${item.curLv?' Lv.'+item.curLv:''}</div>
+              <div class="slot-stats">${item.desc}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div style="margin-bottom:20px;">
+        <div class="card-title"><span>🌟</span>选择传承天赋</div>
+        <select id="legacy-talent-sel" onchange="legacyTalent=this.value" style="width:100%;padding:10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);color:var(--text);font-size:13px;">
+          <option value="">-- 不选择天赋 --</option>${talentOpts}
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button class="btn btn-gold btn-lg" onclick="confirmLegacy()">✅ 确认传承</button>
+        <button class="btn btn-dark btn-lg" onclick="document.querySelector('.ending-screen').remove();">❌ 跳过</button>
+      </div>
+    </div>
+  </div>`;
+  $('modal-root').innerHTML=html;
+}
+
+function toggleLegacySlot(slot){
+  const idx=legacySelected.indexOf(slot);
+  if(idx>=0){legacySelected.splice(idx,1);}
+  else{if(legacySelected.length>=3) return toast('最多选择3件装备！','bad');legacySelected.push(slot);}
+  // 更新选中样式
+  document.querySelectorAll('.legacy-pick').forEach(el=>{
+    el.style.outline=legacySelected.includes(el.dataset.slot)?'2px solid var(--gold)':'none';
+    el.style.boxShadow=legacySelected.includes(el.dataset.slot)?'0 0 12px rgba(255,192,72,.4)':'none';
+  });
+}
+
+function confirmLegacy(){
+  const legacy={slots:[],talent:legacyTalent||null};
+  legacySelected.forEach(slot=>{
+    const item=G.gear[slot];
+    if(item) legacy.slots.push(JSON.parse(JSON.stringify(item)));
+  });
+  localStorage.setItem('oier_legacy',JSON.stringify(legacy));
+  toast(`🔮 传承已保存！${legacy.slots.length}件装备${legacy.talent?' + 1天赋':''}`,'epic');
+  log(`🔮 传承：${legacy.slots.length}件装备${legacy.talent?' + '+HEROES.find(h=>h.talent===legacy.talent)?.tal:''}`,'epic');
+  const screen=document.querySelector('.ending-screen');
+  if(screen) screen.remove();
+}
+
+function applyLegacy(){
+  const raw=localStorage.getItem('oier_legacy');
+  if(!raw) return false;
+  const legacy=JSON.parse(raw);
+  if(!legacy.slots||!legacy.slots.length) return false;
+  // 装备注入
+  legacy.slots.forEach(item=>{
+    if(!G.gear[item.slot]) G.gear[item.slot]=item;
+    else G.gearBag.push(item);
+  });
+  // 天赋注入（覆盖角色原天赋）
+  if(legacy.talent&&TALENTS[legacy.talent]){
+    G.talent=legacy.talent;
+    G.tal=HEROES.find(h=>h.talent===legacy.talent)?.tal||legacy.talent;
+    log(`🔮 传承天赋激活：${G.tal}`,'epic');
+  }
+  log(`🔮 传承装备：${legacy.slots.length}件已注入`,'epic');
+  toast(`🔮 传承生效！${legacy.slots.length}件装备`,'epic');
+  localStorage.removeItem('oier_legacy');
+  return true;
+}
+
+// ===== 成就检查 =====
+// 异相奖章：每个成就解锁后提供永久加成
+function getMedalBonus(stat){
+  let v=0;
+  ACHVS.forEach(a=>{
+    if(G.achs.includes(a.id)&&a.m&&a.m[stat]) v+=a.m[stat];
+  });
+  return v;
+}
+function checkAchv(){
+  ACHVS.forEach(a=>{
+    if(!G.achs.includes(a.id)&&a.c(G)){
+      G.achs.push(a.id);
+      G.medals=(G.medals||0)+1;
+      log(`🎖️ 成就解锁：${a.i} ${a.n}（异相奖章+1）`,'epic');
+      toast(`🎖️ ${a.i} ${a.n} - ${a.d}`,'epic');
+      if(a.m){
+        const bonus=Object.entries(a.m).map(([k,v])=>{
+          const names={kn:'知识',cd:'代码',tk:'思维',md:'心态',hp:'体力',fame:'名望'};
+          return (names[k]||k)+'+'+v;
+        }).join(' ');
+        log(`🏅 异相奖章加成：${bonus}`,'good');
+      }
+    }
+  });
+}
+
+// ===== 多存档系统 =====
+let currentSlot=0;
+function save(slot){
+  if(slot===undefined) slot=currentSlot;
+  localStorage.setItem('oier_slot_'+slot,JSON.stringify(G));
+  localStorage.setItem('oier_slot_'+slot+'_meta',JSON.stringify({name:G.name,day:G.day,date:new Date().toLocaleDateString(),hero:G.heroName}));
+  toast(`💾 已保存到存档位 ${slot+1}`,'good');
+}
+function load(slot){
+  if(slot===undefined) slot=currentSlot;
+  const d=localStorage.getItem('oier_slot_'+slot);
+  if(d){
+    G=JSON.parse(d);
+    // 兼容性修复
+    if(!G.unlockedTalents)G.unlockedTalents=[];
+    if(G.camp===undefined)G.camp=null;
+    if(G.tickets===undefined)G.tickets=0;
+    if(G.pity===undefined)G.pity=0;
+    if(!G.gear)G.gear={keyboard:null,mouse:null,monitor:null,headphone:null,book:null,special:null};
+    if(!G.gearBag)G.gearBag=[];
+    if(!G.milestones)G.milestones=[];
+    if(G.medals===undefined)G.medals=0;
+    if(G.campCount===undefined)G.campCount=0;
+    if(G.gachaCount===undefined)G.gachaCount=0;
+    currentSlot=slot;
+    return true;
+  }
+  return false;
+}
+function getSlotMeta(slot){
+  const m=localStorage.getItem('oier_slot_'+slot+'_meta');
+  return m?JSON.parse(m):null;
+}
+function showSaveMenu(){
+  const slots=[0,1,2].map(i=>{
+    const meta=getSlotMeta(i);
+    if(meta) return `<div class="card" style="cursor:pointer;" onclick="save(${i});render();">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><b>存档位 ${i+1}</b><br/><span style="font-size:11px;color:var(--sub);">${meta.hero} · Day ${meta.day}</span></div>
+        <div style="text-align:right;"><span style="font-size:11px;color:var(--green);">${meta.date}</span><br/><button class="btn btn-red btn-sm" style="margin-top:4px;font-size:9px;" onclick="event.stopPropagation();deleteSave(${i})">删除</button></div>
+      </div>
+    </div>`;
+    return `<div class="card" style="cursor:pointer;" onclick="save(${i});render();">
+      <b>存档位 ${i+1}</b><br/><span style="font-size:11px;color:var(--sub);">空槽位，点击保存</span>
+    </div>`;
+  }).join('');
+  $('modal-root').innerHTML=`<div class="ending-screen" style="background:rgba(0,0,0,.85);cursor:pointer;" onclick="if(event.target===this)this.innerHTML=''">
+    <div class="ending-card" style="max-width:500px;">
+      <div class="ending-icon">💾</div>
+      <div class="ending-title">存档管理</div>
+      <div style="margin:16px 0;display:flex;flex-direction:column;gap:10px;">${slots}</div>
+      <button class="btn btn-dark" onclick="document.querySelector('.ending-screen').remove()">关闭</button>
+    </div>
+  </div>`;
+}
+function showLoadMenu(){
+  const slots=[0,1,2].map(i=>{
+    const meta=getSlotMeta(i);
+    if(meta) return `<div class="card" style="cursor:pointer;" onclick="loadSlot(${i})">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><b>存档位 ${i+1}</b><br/><span style="font-size:11px;color:var(--sub);">${meta.hero} · Day ${meta.day}</span></div>
+        <span style="font-size:11px;color:var(--green);">${meta.date}</span>
+      </div>
+    </div>`;
+    return `<div class="card" style="opacity:.4;"><b>存档位 ${i+1}</b><br/><span style="font-size:11px;color:var(--sub);">空槽位</span></div>`;
+  }).join('');
+  $('modal-root').innerHTML=`<div class="ending-screen" style="background:rgba(0,0,0,.85);cursor:pointer;" onclick="if(event.target===this)this.innerHTML=''">
+    <div class="ending-card" style="max-width:500px;">
+      <div class="ending-icon">📂</div>
+      <div class="ending-title">读取存档</div>
+      <div style="margin:16px 0;display:flex;flex-direction:column;gap:10px;">${slots}</div>
+      <button class="btn btn-dark" onclick="document.querySelector('.ending-screen').remove()">关闭</button>
+    </div>
+  </div>`;
+}
+function loadSlot(slot){
+  if(load(slot)){
+    document.querySelector('.ending-screen')?.remove();
+    $('S0').classList.add('hidden');
+    $('S1').classList.remove('hidden');
+    render();
+    toast(`📂 已读取存档位 ${slot+1}`,'good');
+  }
+}
+function deleteSave(slot){
+  localStorage.removeItem('oier_slot_'+slot);
+  localStorage.removeItem('oier_slot_'+slot+'_meta');
+  toast(`🗑️ 已删除存档位 ${slot+1}`,'bad');
+  showSaveMenu();
+}
+
+// ===== 初始化 =====
+renderHeroes();
+// if(load()){$('S0').classList.add('hidden');$('S1').classList.remove('hidden');render();}
+</script>
+</body>
+</html>
